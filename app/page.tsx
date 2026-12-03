@@ -5,6 +5,7 @@ import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { TypeGarden } from "@/components/type-garden";
 import { KineticCore } from "@/components/kinetic-core";
+import { IntroSplash } from "@/components/intro-splash";
 import { getActiveScrapers } from "@/lib/registry";
 import "./landing/landing.css";
 
@@ -16,18 +17,19 @@ export default async function HomePage() {
   const scrapers = await getActiveScrapers();
   return (
     <div className={`landing ${gardenFont.variable}`} data-motion="running">
+      <IntroSplash />
       <KineticCore />
       <SiteNav current="home" />
       <main id="main">
         <section className="anime-hero" id="home" data-scene="welcome">
           <div className="container anime-hero__grid">
             <div className="anime-hero__copy">
-              <h1>Rumah kecil<br />buat anime lovers.</h1>
-              <p className="anime-hero__intro">Anime, manga, dan rasa penasaran. Aomi menemanimu ngulik hal-hal seru.</p>
+              <h1>Rasa penasaran.<br />Jadi REST API.</h1>
+              <p className="anime-hero__intro">Jelajahi scraper, ambil data, dan bangun idemu bersama Aomi.</p>
               <TypeGarden />
               <div className="anime-hero__actions">
                 <Link href="/docs" className="key key--primary">Jelajahi API Docs</Link>
-                <Link href="#universe" className="key key--ghost">Lihat dunianya</Link>
+                <Link href="/playground" className="key key--ghost">Coba request</Link>
               </div>
             </div>
             <figure className="mascot-stage">
@@ -39,15 +41,11 @@ export default async function HomePage() {
 
         <section className="anime-section universe-section" id="universe" data-scene="universe">
           <div className="container">
-            <div className="section-intro"><h2>Pilih duniamu.</h2><p>Mulai dari judul yang bikin penasaran.</p></div>
-            <div className="universe-list">
-              {scrapers.map((scraper) => (
-                <Link href={`/docs/${scraper.slug}`} className="universe-link" key={`${scraper.slug}-${scraper.version}`}>
-                  <span className="universe-link__symbol" aria-hidden="true">{scraper.slug === "anilist" ? "ア" : scraper.slug === "mangadex" ? "漫" : "✧"}</span>
-                  <span className="universe-link__copy"><span className="universe-link__name">{scraper.meta.name}</span><span>{scraper.slug === "anilist" ? "Jelajahi katalog anime dan musim tayangnya." : scraper.slug === "mangadex" ? "Temukan manga dan bab untuk dibaca." : "Jelajahi sumber dan temukan hal menarik."}</span></span>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 5 7 7-7 7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                </Link>
-              ))}
+            <div className="section-intro"><h2>Banyak sumber.<br />Bebas bereksperimen.</h2><p>Dari satu request kecil sampai ide besarmu berikutnya.</p></div>
+            <div className="explore-paths">
+              <Link href="/docs" className="explore-path"><span className="explore-path__index" aria-hidden="true">01</span><span><strong>Temukan sumbernya</strong><span>Jelajahi scraper yang tersedia dan dokumentasi penggunaannya.</span></span><span className="explore-path__icon" aria-hidden="true">＋</span></Link>
+              <Link href="/playground" className="explore-path"><span className="explore-path__index" aria-hidden="true">02</span><span><strong>Coba request-mu</strong><span>Uji parameter dan lihat respons langsung di playground.</span></span><span className="explore-path__icon" aria-hidden="true">＋</span></Link>
+              <Link href="/docs/integration/javascript" className="explore-path"><span className="explore-path__index" aria-hidden="true">03</span><span><strong>Bawa ke proyekmu</strong><span>Hubungkan data ke aplikasi, bot, atau eksperimen buatanmu.</span></span><span className="explore-path__icon" aria-hidden="true">＋</span></Link>
             </div>
           </div>
         </section>
@@ -55,7 +53,7 @@ export default async function HomePage() {
         <section className="anime-section about-section" id="about" data-scene="together">
           <div className="container about-section__grid">
             <div className="about-section__space" aria-hidden="true"><span>好きなものを、一緒に。</span></div>
-            <div className="about-copy"><h2>Suka anime.<br />Suka berbagi.</h2><p>Proyek kecil untuk kamu yang senang anime, manga, dan eksperimen. Aomi merapikan sumbernya, kamu tinggal mulai dari rasa penasaran.</p><p>Untuk publik, dengan ruang buat belajar dan mencoba.</p><Link href="/playground" className="key key--primary">Main di playground</Link></div>
+            <div className="about-copy"><h2>Sumber baru.<br />Ide baru.</h2><p>Aomi adalah tempat mengumpulkan scraper dan mengaksesnya lewat REST API. Sumbernya bisa beragam; kamu tinggal memilih data yang dibutuhkan.</p><p>Punya sumber baru? Ada panduan menulis scraper supaya koleksi ini bisa terus berkembang.</p><Link href="/docs/authoring" className="key key--primary">Kenali cara kerjanya</Link></div>
           </div>
         </section>
 

@@ -38,7 +38,7 @@ export function DocsSidebar({
       </div>
 
       <div className="docs__group">
-        <p className="label">Sumber anime & manga</p>
+        <p className="label">Sumber scraping</p>
         <ul>
           {scrapers.map((scraper) => (
             <li key={`${scraper.slug}-${scraper.version}`} data-search={`${scraper.meta.name} ${scraper.slug} ${scraper.endpoints.map((endpoint) => endpoint.path).join(" ")}`}>

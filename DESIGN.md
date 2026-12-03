@@ -1,11 +1,11 @@
 # Design: Aomi
 
-Shared visual system for the anime and manga community site. Every page uses this system; change it deliberately when the owner's direction changes.
+Shared visual system for Aomi, a scraping and REST API platform with an anime mascot. Every page uses this system; change it deliberately when the owner's direction changes.
 
 ## System
 
-- Genre: playful anime community, calm and personal.
-- Homepage: a mascot welcome, automatic growing typography, public source links, a short introduction and a documentation invitation.
+- Genre: playful developer platform, calm and personal, with an anime visual identity.
+- Homepage: a Three.js mascot entrance, automatic growing typography, an expandable source-agnostic API workflow, a short introduction and a documentation invitation. Never describe Aomi as an anime catalogue or manga reader.
 - Documentation, playground, admin and error pages share the same palette, rounded controls, fonts and mascot navigation.
 - Never put endpoint inventories, raw requests, JSON responses or operational metrics on the homepage. Keep these in API Docs and the playground.
 
@@ -38,7 +38,9 @@ Nunito Sans is the display and body face. JetBrains Mono is reserved for machine
 
 The homepage portal is a fixed WebGL scene whose transforms follow the entire page scroll, including the footer. It never captures pointer events. It caps rendering at about 30fps, pauses when hidden and has static fallbacks.
 
-Type Garden starts with **Aomi**, then **Scapper**, then **For public**, with a new word every 2,000ms of active visible playback. Preserve the requested spelling. Local and global pause controls, hover/focus pauses, reduced motion and cleanup are required.
+Type Garden starts with **Aomi**, then **Scapper**, then **For public**, with a new word every 2,000ms of active visible playback. Preserve the requested spelling. There are no visible motion or text pause buttons, per the owner. Retain hover/focus pauses, reduced motion and cleanup.
+
+The entrance splash runs once per browser-tab session on the homepage. It uses Three.js orbital geometry, shader particles, camera choreography and the supplied transparent mascot as a textured plane in 3D space. It opens automatically and can be skipped with Masuk or Escape. Reduced motion bypasses it. Rendering or loading failure opens the page; no JavaScript leaves normal page content available. Cap pixel ratio, release GPU resources, restore focus and scroll state on completion.
 
 ## Exports
 

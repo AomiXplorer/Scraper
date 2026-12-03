@@ -9,11 +9,10 @@ export function TypeGarden() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [word, setWord] = useState(WORDS[0]);
-  const [paused, setPaused] = useState(false);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!canvas.current || !host.current) return;
+    if (!canvas.current || !host.current || !canvas.current.getContext("2d")) return;
     const el = host.current;
     const root = el.closest<HTMLElement>(".landing")!;
     const css = getComputedStyle(el);
@@ -24,7 +23,7 @@ export function TypeGarden() {
     }, read("--font-garden"));
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     let reduced = media.matches, visible = false, disposed = false, hover = false, focused = false;
-    let hold = el.dataset.paused === "true" || root.dataset.motion === "paused";
+    let hold = root.dataset.motion === "paused";
     let raf = 0, last = 0, paint = 0, elapsed = 0, index = 0, letters = -1;
     const wake = () => { if (!raf && visible && !disposed && !document.hidden && !hold && !hover && !focused) raf = requestAnimationFrame(frame); };
     const frame = (now: number) => {
@@ -42,8 +41,7 @@ export function TypeGarden() {
     const stop = () => { cancelAnimationFrame(raf); raf = 0; last = 0; };
     const resize = new ResizeObserver(() => { garden.resize(); garden.tick(33, reduced); wake(); }); resize.observe(el);
     const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); else stop(); }); io.observe(el);
-    const mutation = new MutationObserver(() => { const wasHeld = hold; hold = el.dataset.paused === "true" || root.dataset.motion === "paused"; if (hold) stop(); else { if (wasHeld) { hover = false; focused = false; } wake(); } });
-    mutation.observe(el, { attributes: true, attributeFilter: ["data-paused"] });
+    const mutation = new MutationObserver(() => { hold = root.dataset.motion === "paused"; if (hold) stop(); else wake(); });
     mutation.observe(root, { attributes: true, attributeFilter: ["data-motion"] });
     const preference = () => { reduced = media.matches; elapsed = 0; index = 0; letters = -1; setWord(WORDS[0]); garden.setText(WORDS[0], true); garden.tick(33, true); stop(); wake(); };
     const enter = () => { hover = true; stop(); };
@@ -65,9 +63,8 @@ export function TypeGarden() {
   }, []);
 
   return (
-    <div className="garden garden--auto" ref={host} data-paused={paused} data-word={word} role="group" aria-label="Aomi, Scapper, For public">
+    <div className="garden garden--auto" ref={host} data-word={word} role="group" aria-label="Aomi, Scapper, For public">
       <div className="garden__stage"><canvas ref={canvas} aria-hidden="true" className={ready ? "is-ready" : ""} /><span className={ready ? "garden__fallback is-ready" : "garden__fallback"} aria-hidden="true">{word}</span></div>
-      <div className="garden__controls"><span>Made with a little love.</span><button type="button" className="garden__pause" aria-pressed={paused} onClick={() => setPaused(!paused)}>{paused ? "Putar teks" : "Jeda teks"}</button></div>
       <p className="garden__credit">Type Garden by <a href="https://type-garden.vercel.app/" target="_blank" rel="noreferrer">Akshat Agarwal</a></p>
     </div>
   );

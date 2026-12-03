@@ -7,13 +7,13 @@ export function SiteFooter({ scrapers }: { scrapers: RegisteredScraper[] }) {
       <div className="container footer__inner">
         <div className="footer__mast">
           <p className="footer__word">Aomi</p>
-          <p className="small footer__line">Dari anime lovers, untuk yang suka ngulik.</p>
+          <p className="small footer__line">Scraping & REST API. Untuk yang suka ngulik.</p>
           <p className="small footer__line">
             <a href="https://aznime.com">Aznime</a>
           </p>
         </div>
         <nav className="footer__col" aria-label="Scrapers">
-          <p className="label">Dunianya</p>
+          <p className="label">Sumber API</p>
           <ul>
             {scrapers.map((scraper) => (
               <li key={`${scraper.slug}-${scraper.version}`}>

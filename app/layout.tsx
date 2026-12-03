@@ -17,14 +17,14 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://scraper.aznime.com"
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Aomi — anime, manga & little experiments",
+    default: "Aomi — Scraping & REST API",
     template: "%s | Aomi",
   },
   description:
-    "Ruang kecil untuk pencinta anime dan manga. Jelajahi sumber publik, baca API Docs, dan bereksperimen bersama Aomi.",
+    "Kumpulan scraper dan REST API untuk berbagai sumber. Jelajahi dokumentasi, coba request di playground, dan bangun integrasi bersama Aomi.",
   openGraph: {
     title: "Aomi",
-    description: "Dari anime lovers, untuk kamu yang suka ngulik.",
+    description: "Scraping, REST API, dan ruang untuk bereksperimen bersama Aomi.",
     url: siteUrl,
     siteName: "Aomi",
     type: "website",
