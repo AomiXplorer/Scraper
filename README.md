@@ -198,7 +198,22 @@ Full examples, including a handler that formats results for a chat, are at
 | `npm run dev` | Local dev, regenerates the scraper import map first |
 | `npm run build` | Production build |
 | `npm run scrapers:sync` | Rewrites `scrapers/generated.ts` from the manifest |
-| `npm run test:api` | End to end checks against `BASE_URL` |
+| `npm run test:api` | 34 end to end checks against `BASE_URL` |
+| `npm run test:security` | Sandbox isolation and SSRF guard checks |
+
+## Verification
+
+Run against this commit, Node 20:
+
+- `npm run build` succeeds, 25 routes, no type errors.
+- `npm run test:api` 34 of 34 pass, against both bundled scrapers: envelopes, status codes,
+  parameter validation, unknown source, unknown endpoint, unknown version, CORS, cache headers.
+- `npm run test:security` passes: a registered module sees no `process`, no `require`, no
+  environment and cannot import `node:fs`; the fetch guard refuses loopback, private ranges, the
+  metadata address, `file:` URLs and credentials in URLs.
+- `/api/admin/validate` accepts the AniList scraper (5 endpoints) and rejects, with a reason, a
+  module that imports `node:fs`, one missing exports and one with a syntax error.
+- Pages lint clean in a real browser at 320 to 1920 px, including the docs sidebar on a phone.
 
 ## Licence
 
