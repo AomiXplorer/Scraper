@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
-import { AsciiField } from "@/components/ascii-field";
+import { TypeGarden } from "@/components/type-garden";
+import { LandingMotion } from "@/components/landing-motion";
+import { Playfair_Display } from "next/font/google";
+import "./landing/landing.css";
+
 import { CopyButton } from "@/components/copy-button";
 import { JsonView } from "@/components/json-view";
 import { Screens } from "@/components/screens";
@@ -12,6 +16,8 @@ import { getActiveScrapers, getScraper } from "@/lib/registry";
 import { matchEndpoint, runEndpoint } from "@/lib/runner";
 import { success as successEnvelope } from "@/lib/http/envelope";
 import type { RegisteredScraper } from "@/lib/scraper/types";
+
+const gardenFont = Playfair_Display({ subsets: ["latin"], weight: "700", variable: "--font-garden-face", display: "swap" });
 
 export const dynamic = "force-dynamic";
 
@@ -88,15 +94,15 @@ export default async function HomePage() {
   );
 
   return (
-    <>
+    <div className={`landing ${gardenFont.variable}`} data-motion="running">
       <SiteNav current="home" />
       <main id="main">
-        <section className="hero field">
-          <AsciiField seed={endpoints.map((endpoint) => endpoint.path).join("|")} />
+        <div className="container motion-toolbar"><LandingMotion /></div>
+        <section className="hero">
           <div className="container">
             <div className="hero__grid">
               <div className="hero__text">
-                <h1>From .mjs file to REST endpoint.</h1>
+                <h1>From .mjs file<br />to REST endpoint.</h1>
                 <p className="lede hero__lede">
                   Register a scraper once; it gets routes, docs and a playground.
                 </p>
@@ -105,24 +111,27 @@ export default async function HomePage() {
                     Open the playground
                   </Link>
                   <Link href="#registry" className="key key--ghost">
-                    See the endpoint index
+                    Endpoint index
                   </Link>
                 </div>
               </div>
 
               <div className="hero__panel">
+                <TypeGarden />
+                <div className="response-stage">
+                  <div className="response-stage__back" aria-hidden="true"><span>.mjs</span><pre>{SCRAPER_FILE}</pre></div>
                 {hero ? (
                   <figure className="console" style={{ margin: 0 }}>
                     <div className="console__bar">
                       <span className="console__method">GET</span>
                       <span className="console__path">{hero.path}</span>
                     </div>
-                    <div className="console__body">
+                    <div className="console__body" tabIndex={0} role="region" aria-label="API response">
                       <JsonView value={hero.body} />
                     </div>
                     <figcaption className="console__foot">
                       <span>
-                        {hero.ok ? "200" : "error"} · {hero.tookMs} ms
+                        {hero.ok ? "200" : "error"} / {hero.tookMs} ms
                       </span>
                       <span>{hero.cached ? "cached" : "live"}</span>
                     </figcaption>
@@ -133,11 +142,12 @@ export default async function HomePage() {
                       <span className="console__method">GET</span>
                       <span className="console__path">/anilist/v1/home</span>
                     </div>
-                    <div className="console__body">
+                    <div className="console__body" tabIndex={0} role="region" aria-label="API response">
                       <p className="json">No scraper is active on this deployment yet.</p>
                     </div>
                   </div>
                 )}
+                </div>
               </div>
             </div>
           </div>
@@ -149,7 +159,7 @@ export default async function HomePage() {
               <h2>The registry, as it stands</h2>
               <p className="lede">Two scrapers, one contract.</p>
             </div>
-            <div className="bento">
+            <div className="bento depth-surface">
               <article className="tile bento__lead">
                 <h3>One file in, JSON out</h3>
                 <div className="mapping">
@@ -275,7 +285,7 @@ export default async function HomePage() {
 
         <section className="section rule-top">
           <div className="container">
-            <div className="split split--reverse">
+            <div className="split split--reverse depth-surface">
               <div>
                 <h2>Call it from the bot</h2>
                 <p className="lede" style={{ marginTop: "var(--space-md)" }}>
@@ -299,6 +309,6 @@ export default async function HomePage() {
         </section>
       </main>
       <SiteFooter scrapers={scrapers} />
-    </>
+    </div>
   );
 }

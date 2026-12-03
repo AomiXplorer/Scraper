@@ -1,0 +1,22 @@
+/* Hallmark · v2.0.0 · theme: brand · palette: landing tokens */
+:root {
+  --landing-ground: #0c0e13;
+  --landing-surface: #141820;
+  --landing-raised: #1c222d;
+  --landing-ink: #f2f3f5;
+  --landing-secondary: #c3cad5;
+  --landing-muted: #a1adbf;
+  --landing-rule: #303b4d;
+  --landing-edge: #53647e;
+  --landing-accent: #9ab8ff;
+  --landing-accent-fill: #3257e9;
+  --landing-accent-edge: #2844ad;
+  --landing-accent-wash: #1a2847;
+  --landing-code: #b9cdff;
+  --landing-flower: #e6edff;
+  --landing-stem: #5a81ff;
+  --landing-detail: #4266c9;
+  --landing-shadow: 0 28px 50px -26px #000000b3;
+  --landing-shadow-deep: 0 48px 80px -32px #000000d9;
+  --landing-font-garden: var(--font-garden-face), Georgia, serif;
+}
