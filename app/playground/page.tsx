@@ -4,6 +4,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { Playground } from "@/components/playground";
 import { getActiveScrapers } from "@/lib/registry";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = { title: "Playground" };
 export const revalidate = 0;
 

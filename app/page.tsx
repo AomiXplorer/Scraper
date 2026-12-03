@@ -13,6 +13,8 @@ import { matchEndpoint, runEndpoint } from "@/lib/runner";
 import { success as successEnvelope } from "@/lib/http/envelope";
 import type { RegisteredScraper } from "@/lib/scraper/types";
 
+export const dynamic = "force-dynamic";
+
 export const revalidate = 0;
 
 const SCRAPER_FILE = `export const meta = { name, slug, version };
@@ -256,7 +258,7 @@ export default async function HomePage() {
                 </div>
                 <div className="row">
                   <p className="row__title">Data</p>
-                  <p className="row__body">Postgres for keys, logs, errors.</p>
+                  <p className="row__body">Redis for keys, logs, counters.</p>
                 </div>
                 <div className="row">
                   <p className="row__title">Cache</p>

@@ -2,7 +2,7 @@
 
 A scraper registry that turns `.mjs` files into versioned REST endpoints, with generated
 documentation, an API playground, an admin dashboard and an API key system. Built with
-Next.js route handlers on the Node runtime, deployed to Vercel, with Supabase Postgres for
+Next.js route handlers on the Node runtime, deployed to Vercel, with Upstash Redis for
 keys, logs and uploaded sources.
 
 Live: https://scraper.aznime.com
@@ -50,21 +50,22 @@ lib/
   scraper/sandbox.ts ESM → runnable source, vm context, guarded globals
   net/guard.ts       SSRF-safe fetch (public hosts only, 6 MB cap, 3 redirects)
   auth.ts            admin session cookie, API key lookup, hashing
-  db.ts              PostgREST access (service role only)
+  db.ts              Redis-backed store: scrapers, keys, logs, counters
+  redis.ts           Upstash REST client (serverless safe, no TCP)
   rate-limit.ts      per key or per address, per minute
 scrapers/
   manifest.json      the repo registry
   generated.ts       static import map, written by scripts/sync-scrapers.mjs
   <slug>/<version>/index.mjs
-supabase/schema.sql  tables, indexes, RLS, storage bucket
 ```
 
 Two registry sources, on purpose:
 
 - **Repository scrapers** are bundled at build through `scrapers/generated.ts`. No cold-start
   fetch, full ESM, deployed with the code.
-- **Uploaded scrapers** live in Supabase Storage, are loaded at runtime, transformed and run in a
-  `node:vm` context with no `process`, no `require`, no filesystem. They go live without a redeploy.
+- **Uploaded scrapers** live in Redis (metadata and source, both as strings), are loaded at
+  runtime, transformed and run in a `node:vm` context with no `process`, no `require`, no
+  filesystem. They go live without a redeploy.
 
 Both go through the same adapter contract, so nothing else in the platform changes.
 
@@ -76,8 +77,8 @@ cp .env.example .env.local     # set ADMIN_PASSWORD and ADMIN_SESSION_SECRET at 
 npm run dev                    # http://localhost:3000
 ```
 
-The public API and docs work with no database. The admin dashboard needs Supabase for keys, logs
-and uploads; without it the registry is read-only and the dashboard says so.
+The public API and docs work with no database. The admin dashboard needs Redis for keys, logs and
+uploads; without it the registry is read-only and the dashboard says so.
 
 ```bash
 BASE_URL=http://localhost:3000 node scripts/test-api.mjs
@@ -92,10 +93,12 @@ BASE_URL=http://localhost:3000 node scripts/test-api.mjs
 | `ADMIN_SESSION_SECRET` | yes for admin | Signs the session cookie and salts IP hashes (32+ chars) |
 | `REQUIRE_API_KEY` | no | `true` makes every public read need a key |
 | `API_KEYS` | no | Fallback keys without a database, `name:key,name:key` |
-| `SUPABASE_URL` | optional | Postgres + Storage base URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | optional | Service role key, server side only |
-| `SUPABASE_STORAGE_BUCKET` | optional | Defaults to `scrapers` |
+| `UPSTASH_REDIS_REST_URL` | optional | Upstash REST endpoint, `https://<name>.upstash.io` |
+| `UPSTASH_REDIS_REST_TOKEN` | optional | Upstash REST token, server side only |
+| `UPSTASH_REDIS_URL` | optional | A `rediss://` URL instead of the two above; host and password are read from it |
+| `UPSTASH_REDIS_REST_*` | optional | The same pair also powers the shared rate limiter |
 | `GITHUB_TOKEN`, `GITHUB_REPO`, `GITHUB_BRANCH` | optional | Reserved for the repository registration path |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | optional | Shared rate limit counters |
 | `SCRAPER_TIMEOUT_MS` | no | Per request budget, default 9000 |
 | `ANON_RATE_LIMIT` | no | Anonymous requests per minute, default 40 |
 
@@ -113,15 +116,22 @@ Function settings that matter: the API route uses the Node runtime and is dynami
 background worker, no persistent process. A request either answers inside the timeout or is
 aborted.
 
-## Supabase setup
+## Redis setup
 
-1. Create a project, open the SQL editor, run `supabase/schema.sql`.
-2. Storage: the script creates the private `scrapers` bucket. If your role cannot, create it by
-   hand with the same name and keep it private.
-3. Copy the project URL and the service role key into the Vercel environment.
+Upstash, REST API, not the TCP endpoint. A serverless function cannot hold a Redis connection
+between invocations, and every request would pay a handshake; the REST API is one HTTPS call.
 
-The platform talks to Postgres with the service role key from the server only. Row level security
-is on with no policies, so a leaked anon key reads nothing.
+1. Create a database at console.upstash.com.
+2. Copy the REST URL (`https://<name>.upstash.io`) and the REST token from the REST API section.
+3. Set both in the Vercel environment. `UPSTASH_REDIS_URL` (`rediss://...`) also works: the client
+   takes the host and the password from it and derives the REST endpoint.
+
+Keys used: `scr:scraper:<slug>:<version>`, `scr:source:<path>`, `scr:key:<id>`, `scr:key:hash:<sha>`,
+`scr:logs:requests`, `scr:logs:errors`, `scr:logs:audit`, `scr:stats:<date>`, plus the rate limit
+counters. Lists are capped with `LTRIM` so a busy day cannot grow without bound, and the daily
+counters expire after 35 days.
+
+No row level security here: the token is server-only and never sent to a browser.
 
 ## Registering a scraper
 
@@ -165,11 +175,9 @@ Full examples, including a handler that formats results for a chat, are at
 
 - **Admin** is a signed httpOnly cookie (12 h), password compared in constant time.
 - **API keys** are stored as SHA-256 hashes. The key is shown once.
-- **Rate limiting** counts per key (or per address) per minute. Without Redis the counter lives in
-  the function instance, so a burst across instances can exceed the nominal number. Set
-  `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` and the same counter is shared by every
-  instance. The headers (`x-ratelimit-limit`, `-remaining`, `-reset`) report whichever backend is
-  in use.
+- **Rate limiting** counts per key (or per address) per minute. With Redis configured the counter
+  is shared by every function instance, so the limit is real. Without it the counter lives in the
+  instance and a burst across instances can exceed the nominal number.
 - **SSRF**: scraper fetches reject non http(s) schemes, credentials in URLs, private, loopback,
   link-local and metadata addresses (checked after DNS resolution), follow at most three
   redirects, and cap bodies at 6 MB.

@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { CopyButton } from "@/components/copy-button";
 import { getActiveScrapers } from "@/lib/registry";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = { title: "Documentation" };
 
 const CURL = `curl https://scraper.aznime.com/anilist/v1/home`;

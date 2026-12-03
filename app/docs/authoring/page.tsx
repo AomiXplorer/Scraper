@@ -138,7 +138,7 @@ export default function AuthoringPage() {
       <p>
         Admin, Scrapers, Add scraper. The file is checked by loading it in the sandbox before anything
         is saved; a module that throws, exports the wrong shape or imports a module that is not allowed
-        is rejected with the reason. The source goes to storage, the metadata to Postgres, and the
+        is rejected with the reason. The source and the metadata go to Redis, and the
         endpoint is live without a redeploy.
       </p>
       <h3>From the repository</h3>

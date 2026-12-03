@@ -22,8 +22,8 @@ export async function POST(request: Request): Promise<Response> {
     await requireAdmin();
 
     if (!dbEnabled || !storageEnabled) {
-      throw new ApiError("BAD_REQUEST", "Registration needs Supabase", {
-        hint: "Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, then run supabase/schema.sql and create the storage bucket.",
+      throw new ApiError("BAD_REQUEST", "Registration needs Redis", {
+        hint: "Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN, then upload the file again.",
       });
     }
 

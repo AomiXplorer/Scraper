@@ -3,6 +3,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { DocsSidebar } from "@/components/docs-sidebar";
 import { getActiveScrapers } from "@/lib/registry";
 
+export const dynamic = "force-dynamic";
+
 export default async function DocsLayout({ children }: { children: React.ReactNode }) {
   const scrapers = await getActiveScrapers();
 

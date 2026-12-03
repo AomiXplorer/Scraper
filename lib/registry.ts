@@ -1,6 +1,7 @@
 import manifest from "@/scrapers/manifest.json";
 import { repoModules } from "@/scrapers/generated";
 import { db, dbEnabled, type ScraperRow } from "@/lib/db";
+import { readScraperSource } from "@/lib/storage";
 import { normalizeModuleShape, loadModuleFromSource } from "@/lib/scraper/sandbox";
 import type { LoadedScraper, RegisteredScraper, ScraperModule } from "@/lib/scraper/types";
 
@@ -30,23 +31,9 @@ async function loadRepoModule(entry: ManifestEntry): Promise<ScraperModule> {
   return normalizeModuleShape(namespace, `${entry.slug}/${entry.version}`);
 }
 
-function storagePublicUrl(path: string): string {
-  const base = (process.env.SUPABASE_URL ?? "").replace(/\/+$/, "");
-  const bucket = process.env.SUPABASE_STORAGE_BUCKET ?? "scrapers";
-  return `${base}/storage/v1/object/${bucket}/${path}`;
-}
-
 async function loadStoredModule(row: ScraperRow): Promise<ScraperModule> {
   if (!row.source_path) throw new Error(`${row.slug}/${row.version} has no stored source`);
-  const response = await fetch(storagePublicUrl(row.source_path), {
-    headers: {
-      apikey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
-      authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""}`,
-    },
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error(`Stored source for ${row.slug}/${row.version} is unreadable`);
-  const source = await response.text();
+  const source = await readScraperSource(row.source_path);
   return loadModuleFromSource({ source, label: `${row.slug}/${row.version}` });
 }
 

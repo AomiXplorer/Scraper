@@ -130,8 +130,8 @@ export function AdminDashboard() {
       {!state.environment.dbEnabled ? (
         <p className="notice" style={{ marginBottom: "var(--space-md)" }}>
           No database is connected. The registry is read only: scrapers come from the repository, and
-          keys, request logs and error logs are unavailable. Set <code>SUPABASE_URL</code> and{" "}
-          <code>SUPABASE_SERVICE_ROLE_KEY</code>, then run <code>supabase/schema.sql</code>.
+          keys, request logs and error logs are unavailable. Set <code>UPSTASH_REDIS_REST_URL</code> and{" "}
+          <code>UPSTASH_REDIS_REST_TOKEN</code>.
         </p>
       ) : null}
 
@@ -290,7 +290,7 @@ export function AdminDashboard() {
               </button>
               {!state.environment.storageEnabled ? (
                 <span className="small" style={{ marginLeft: 12 }}>
-                  Needs Supabase Storage.
+                  Needs Redis.
                 </span>
               ) : null}
             </div>
