@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "scrapers": [
+    {
+      "slug": "anilist",
+      "version": "v1",
+      "entry": "./anilist/v1/index.mjs",
+      "active": true,
+      "featured": true,
+      "registeredAt": "2026-12-03"
+    },
+    {
+      "slug": "mangadex",
+      "version": "v1",
+      "entry": "./mangadex/v1/index.mjs",
+      "active": true,
+      "featured": false,
+      "registeredAt": "2026-12-03"
+    }
+  ]
+}

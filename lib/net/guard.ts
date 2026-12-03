@@ -1,0 +1,117 @@
+import dns from "node:dns/promises";
+import net from "node:net";
+
+const BLOCKED_HOSTNAMES = new Set([
+  "localhost",
+  "localhost.localdomain",
+  "metadata.google.internal",
+  "metadata",
+  "instance-data",
+]);
+
+const MAX_BYTES = 6 * 1024 * 1024;
+const MAX_REDIRECTS = 3;
+
+function isPrivateIPv4(ip: string): boolean {
+  const parts = ip.split(".").map(Number);
+  if (parts.length !== 4 || parts.some((n) => Number.isNaN(n))) return true;
+  const [a, b] = parts;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a >= 224) return true;
+  return false;
+}
+
+function isPrivateIPv6(ip: string): boolean {
+  const value = ip.toLowerCase();
+  if (value === "::" || value === "::1") return true;
+  if (value.startsWith("fe80") || value.startsWith("fc") || value.startsWith("fd")) return true;
+  if (value.startsWith("::ffff:")) {
+    const mapped = value.slice(7);
+    return isPrivateIPv4(mapped);
+  }
+  return false;
+}
+
+export async function assertPublicHost(hostname: string): Promise<void> {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host) throw new Error("Empty host");
+  if (BLOCKED_HOSTNAMES.has(host) || host.endsWith(".localhost") || host.endsWith(".internal")) {
+    throw new Error(`Host ${host} is not allowed`);
+  }
+
+  if (net.isIP(host)) {
+    const blocked = net.isIPv4(host) ? isPrivateIPv4(host) : isPrivateIPv6(host);
+    if (blocked) throw new Error(`Address ${host} is not routable`);
+    return;
+  }
+
+  let records: { address: string }[];
+  try {
+    records = await dns.lookup(host, { all: true, verbatim: true });
+  } catch {
+    throw new Error(`Host ${host} did not resolve`);
+  }
+  if (!records.length) throw new Error(`Host ${host} did not resolve`);
+  for (const record of records) {
+    const blocked = net.isIPv4(record.address)
+      ? isPrivateIPv4(record.address)
+      : isPrivateIPv6(record.address);
+    if (blocked) throw new Error(`Host ${host} resolves to a private address`);
+  }
+}
+
+async function readLimited(response: Response): Promise<ArrayBuffer> {
+  const declared = Number(response.headers.get("content-length") ?? "0");
+  if (declared > MAX_BYTES) throw new Error(`Response is larger than ${MAX_BYTES} bytes`);
+  const buffer = await response.arrayBuffer();
+  if (buffer.byteLength > MAX_BYTES) throw new Error(`Response is larger than ${MAX_BYTES} bytes`);
+  return buffer;
+}
+
+export function createGuardedFetch(parentSignal: AbortSignal) {
+  return async function guardedFetch(input: string | URL, init?: RequestInit): Promise<Response> {
+    let url = new URL(typeof input === "string" ? input : input.toString());
+    let request = init ?? {};
+
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      if (url.protocol !== "http:" && url.protocol !== "https:") {
+        throw new Error(`Protocol ${url.protocol} is not allowed`);
+      }
+      if (url.username || url.password) throw new Error("Credentials in the URL are not allowed");
+      await assertPublicHost(url.hostname);
+
+      const signal = AbortSignal.any([parentSignal, AbortSignal.timeout(12_000)]);
+      const response = await fetch(url, {
+        ...request,
+        redirect: "manual",
+        signal,
+        headers: {
+          "user-agent": "ScraperAznime/1.0 (+https://scraper.aznime.com)",
+          accept: "*/*",
+          ...(request.headers as Record<string, string> | undefined),
+        },
+      });
+
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers.get("location");
+        if (!location) return response;
+        url = new URL(location, url);
+        request = { ...request, method: "GET", body: undefined };
+        continue;
+      }
+
+      const body = await readLimited(response);
+      return new Response(body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
+    }
+
+    throw new Error("Too many redirects");
+  };
+}

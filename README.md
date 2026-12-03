@@ -1,0 +1,203 @@
+# Scraper.Aznime.com
+
+A scraper registry that turns `.mjs` files into versioned REST endpoints, with generated
+documentation, an API playground, an admin dashboard and an API key system. Built with
+Next.js route handlers on the Node runtime, deployed to Vercel, with Supabase Postgres for
+keys, logs and uploaded sources.
+
+Live: https://scraper.aznime.com
+
+```
+GET https://scraper.aznime.com/anilist/v1/home
+GET https://scraper.aznime.com/anilist/v1/search?q=naruto
+GET https://scraper.aznime.com/mangadex/v1/latest?limit=6
+```
+
+## What it actually does
+
+1. A scraper is one `.mjs` file that exports `meta`, `endpoints` and `handlers`.
+2. The registry loads it, validates the shape, and derives a route per endpoint.
+3. A request to `/<slug>/<version>/<endpoint>` validates the parameters, runs the handler in a
+   restricted context, and answers with one envelope:
+
+```json
+{
+  "success": true,
+  "source": "anilist",
+  "version": "v1",
+  "endpoint": "home",
+  "data": {},
+  "message": "Success",
+  "meta": { "cached": false, "tookMs": 312, "generatedAt": "…", "requestId": "…" }
+}
+```
+
+Errors use the same shape with `success: false` and `error.code`. The docs page for each scraper
+is generated from the same file, so an endpoint cannot exist in the API and be missing from the
+documentation.
+
+## Architecture
+
+```
+app/
+  [source]/[version]/[[...endpoint]]/route.ts   dynamic public API (GET, OPTIONS)
+  api/index/route.ts                            registry index as JSON
+  api/admin/*                                   admin session, scrapers, keys, state
+  docs/, playground/, admin/                    UI
+lib/
+  registry.ts        merge repo manifest + database rows into one catalogue
+  runner.ts          endpoint matching, parameter validation, cache, timeout, envelope
+  scraper/sandbox.ts ESM → runnable source, vm context, guarded globals
+  net/guard.ts       SSRF-safe fetch (public hosts only, 6 MB cap, 3 redirects)
+  auth.ts            admin session cookie, API key lookup, hashing
+  db.ts              PostgREST access (service role only)
+  rate-limit.ts      per key or per address, per minute
+scrapers/
+  manifest.json      the repo registry
+  generated.ts       static import map, written by scripts/sync-scrapers.mjs
+  <slug>/<version>/index.mjs
+supabase/schema.sql  tables, indexes, RLS, storage bucket
+```
+
+Two registry sources, on purpose:
+
+- **Repository scrapers** are bundled at build through `scrapers/generated.ts`. No cold-start
+  fetch, full ESM, deployed with the code.
+- **Uploaded scrapers** live in Supabase Storage, are loaded at runtime, transformed and run in a
+  `node:vm` context with no `process`, no `require`, no filesystem. They go live without a redeploy.
+
+Both go through the same adapter contract, so nothing else in the platform changes.
+
+## Local development
+
+```bash
+npm install
+cp .env.example .env.local     # set ADMIN_PASSWORD and ADMIN_SESSION_SECRET at least
+npm run dev                    # http://localhost:3000
+```
+
+The public API and docs work with no database. The admin dashboard needs Supabase for keys, logs
+and uploads; without it the registry is read-only and the dashboard says so.
+
+```bash
+BASE_URL=http://localhost:3000 node scripts/test-api.mjs
+```
+
+## Environment variables
+
+| Variable | Required | What it does |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | yes in production | Absolute URLs in docs, sitemap, robots |
+| `ADMIN_PASSWORD` | yes for admin | Password typed at `/admin` |
+| `ADMIN_SESSION_SECRET` | yes for admin | Signs the session cookie and salts IP hashes (32+ chars) |
+| `REQUIRE_API_KEY` | no | `true` makes every public read need a key |
+| `API_KEYS` | no | Fallback keys without a database, `name:key,name:key` |
+| `SUPABASE_URL` | optional | Postgres + Storage base URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | optional | Service role key, server side only |
+| `SUPABASE_STORAGE_BUCKET` | optional | Defaults to `scrapers` |
+| `GITHUB_TOKEN`, `GITHUB_REPO`, `GITHUB_BRANCH` | optional | Reserved for the repository registration path |
+| `SCRAPER_TIMEOUT_MS` | no | Per request budget, default 9000 |
+| `ANON_RATE_LIMIT` | no | Anonymous requests per minute, default 40 |
+
+Nothing secret is committed. `.env.example` holds names only.
+
+## Deploy to Vercel
+
+1. Push this repository, then import it in Vercel as a Next.js project.
+2. Add the environment variables above for Production and Preview.
+3. Deploy. `prebuild` regenerates the scraper import map.
+4. Add the domain: `scraper.aznime.com` as a CNAME to `cname.vercel-dns.com`.
+5. Open `/admin`, sign in, and issue a key for the bot.
+
+Function settings that matter: the API route uses the Node runtime and is dynamic. No cron, no
+background worker, no persistent process. A request either answers inside the timeout or is
+aborted.
+
+## Supabase setup
+
+1. Create a project, open the SQL editor, run `supabase/schema.sql`.
+2. Storage: the script creates the private `scrapers` bucket. If your role cannot, create it by
+   hand with the same name and keep it private.
+3. Copy the project URL and the service role key into the Vercel environment.
+
+The platform talks to Postgres with the service role key from the server only. Row level security
+is on with no policies, so a leaked anon key reads nothing.
+
+## Registering a scraper
+
+**Dashboard.** `/admin` → Scrapers → Add scraper. The file is loaded in the sandbox before
+anything is stored: a module that throws, exports the wrong shape, or imports anything other than
+`cheerio` or `axios` is rejected with the reason. Source goes to Storage, metadata to Postgres,
+the endpoint is live immediately.
+
+**Repository.** Add `scrapers/<slug>/<version>/index.mjs`, add an entry to
+`scrapers/manifest.json`, run `npm run scrapers:sync`, commit. Bundled at the next build.
+
+The contract is documented at `/docs/authoring` and shipped as two working scrapers:
+`scrapers/anilist/v1/index.mjs` (GraphQL) and `scrapers/mangadex/v1/index.mjs` (REST).
+
+## WhatsApp bot integration
+
+The bot is a separate CommonJS project and never runs scraper code. One client module:
+
+```js
+const axios = require("axios");
+
+const api = axios.create({
+  baseURL: "https://scraper.aznime.com",
+  headers: { "x-api-key": process.env.SCRAPER_API_KEY },
+  timeout: 12000,
+  validateStatus: () => true,
+});
+
+async function call(path, params) {
+  const { status, data } = await api.get(path, { params });
+  if (status === 200 && data.success) return data.data;
+  const code = data?.error?.code ?? "HTTP_" + status;
+  throw Object.assign(new Error(code), { code });
+}
+```
+
+Full examples, including a handler that formats results for a chat, are at
+`/docs/integration/whatsapp`.
+
+## Security model, honestly
+
+- **Admin** is a signed httpOnly cookie (12 h), password compared in constant time.
+- **API keys** are stored as SHA-256 hashes. The key is shown once.
+- **Rate limiting** is per instance, per minute. Vercel may run several instances, so the real
+  ceiling under burst is higher than the nominal number. For a hard global limit, put Redis in
+  front of it (the code leaves a single seam for that in `lib/rate-limit.ts`).
+- **SSRF**: scraper fetches reject non http(s) schemes, credentials in URLs, private, loopback,
+  link-local and metadata addresses (checked after DNS resolution), follow at most three
+  redirects, and cap bodies at 6 MB.
+- **Path traversal**: scraper slugs are validated against `^[a-z0-9][a-z0-9-]{1,30}$`, versions
+  against `^v\d{1,3}$`; uploaded sources are written under a path built from those values only.
+- **Arbitrary code**: public users can never register or run code. Only an authenticated admin
+  can. Uploaded modules run in a `node:vm` context with code generation disabled, no `process`,
+  no `require`, no filesystem, no environment. That context is not a hard security boundary
+  against a determined author, because host callbacks still exist; treat a registered scraper as
+  code you have reviewed. Hard isolation needs a separate executor (container, isolate, or one
+  Worker per scraper), which is out of scope for a serverless Next.js deployment.
+
+## Limits that come from Vercel, not from the code
+
+- A function has a wall-clock ceiling. The runner aborts at 9 s (`SCRAPER_TIMEOUT_MS`).
+- The filesystem is read-only apart from `/tmp`, so uploaded `.mjs` never touches disk.
+- There is no long-lived process, so caches are per instance and cold starts refill them.
+- Scrapers that need a real browser (Puppeteer, Cloudflare challenges) do not fit the default
+  function size. Options: a bigger function with `@sparticuz/chromium`, or run that one scraper on
+  a small VPS and register it as an HTTP proxy endpoint here.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Local dev, regenerates the scraper import map first |
+| `npm run build` | Production build |
+| `npm run scrapers:sync` | Rewrites `scrapers/generated.ts` from the manifest |
+| `npm run test:api` | End to end checks against `BASE_URL` |
+
+## Licence
+
+MIT
