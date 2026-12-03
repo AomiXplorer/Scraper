@@ -13,7 +13,8 @@
     "predev": "node scripts/sync-scrapers.mjs",
     "scrapers:sync": "node scripts/sync-scrapers.mjs",
     "test:security": "node scripts/test-security.mjs",
-    "test:upload": "node --import tsx scripts/test-scraper-upload.mjs"
+    "test:upload": "node --import tsx scripts/test-scraper-upload.mjs",
+    "test:admin": "node --import tsx scripts/test-admin-login.mjs"
   },
   "dependencies": {
     "acorn": "^8.19.0",

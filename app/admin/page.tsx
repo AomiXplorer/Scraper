@@ -1,27 +1,29 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { SiteNav } from "@/components/site-nav";
 import { AdminLogin } from "@/components/admin-login";
 import { AdminDashboard } from "@/components/admin-dashboard";
 import { adminConfigured, isAdmin } from "@/lib/auth";
+import "./admin.css";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const [signedIn, configured] = await Promise.all([isAdmin(), Promise.resolve(adminConfigured())]);
-
+  const signedIn = await isAdmin();
   return (
     <>
       <SiteNav />
-      <main id="main">
-        <div className="container" style={{ paddingBlock: "var(--space-2xl) var(--section-gap-s)" }}>
-          <h1 style={{ fontSize: "var(--text-section)" }}>Ruang admin</h1>
-          <p className="lede" style={{ margin: "var(--space-md) 0 var(--space-2xl)" }}>
-            Tempat Aomi merapikan sumber, kunci akses, dan aktivitas.
-          </p>
-          {signedIn ? <AdminDashboard /> : <AdminLogin configured={configured} />}
+      {signedIn ? <main id="main"><div className="container admin-dashboard-shell"><h1>Ruang admin</h1><p className="lede">Tempat Aomi merapikan sumber, kunci akses, dan aktivitas.</p><AdminDashboard /></div></main> : <main id="main" className="admin-entry">
+        <div className="container admin-entry__grid">
+          <div className="admin-entry__story">
+            <h1>Ruang kreatif<br />Aomi.</h1>
+            <p>Rapikan scraper, kelola akses, dan biarkan ide barumu tumbuh.</p>
+            <figure className="admin-entry__mascot" aria-hidden="true"><div className="admin-entry__frame" /><Image src="/mascot/aomi.webp" alt="" width={768} height={1213} sizes="(max-width: 640px) 100px, 320px" priority /><figcaption>Aomi di sini. Kita lanjut?</figcaption></figure>
+          </div>
+          <AdminLogin configured={adminConfigured()} />
         </div>
-      </main>
+      </main>}
     </>
   );
 }

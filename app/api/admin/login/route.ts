@@ -1,27 +1,34 @@
 import { cookies } from "next/headers";
-import { ADMIN_COOKIE, adminConfigured, checkPassword, createSessionValue } from "@/lib/auth";
+import { ADMIN_COOKIE, adminConfigured, checkAdminCredentials, createSessionValue } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request): Promise<Response> {
   if (!adminConfigured()) {
     return Response.json(
-      { ok: false, error: "Admin is not configured. Set ADMIN_PASSWORD and ADMIN_SESSION_SECRET." },
+      { ok: false, error: "Akses admin belum siap. Hubungi pengelola." },
       { status: 503 }
     );
   }
 
-  let password = "";
+  let username = "", password = "";
   try {
-    const body = (await request.json()) as { password?: string };
-    password = body.password ?? "";
+    const body = (await request.json()) as { username?: unknown; password?: unknown } | null;
+    if (!body || typeof body !== "object" || (body.username !== undefined && typeof body.username !== "string") || (body.password !== undefined && typeof body.password !== "string")) {
+      return Response.json({ ok: false, error: "Isi username dan password dengan teks." }, { status: 400 });
+    }
+    username = (body.username as string | undefined) ?? "";
+    password = (body.password as string | undefined) ?? "";
+    if (username.length > 128 || password.length > 4096) {
+      return Response.json({ ok: false, error: "Username atau password terlalu panjang." }, { status: 400 });
+    }
   } catch {
-    return Response.json({ ok: false, error: "Expected a JSON body" }, { status: 400 });
+    return Response.json({ ok: false, error: "Permintaan login tidak valid." }, { status: 400 });
   }
 
-  if (!checkPassword(password)) {
+  if (!checkAdminCredentials(username, password)) {
     await new Promise((resolve) => setTimeout(resolve, 400));
-    return Response.json({ ok: false, error: "That password does not match" }, { status: 401 });
+    return Response.json({ ok: false, error: "Username atau password salah." }, { status: 401 });
   }
 
   const store = await cookies();

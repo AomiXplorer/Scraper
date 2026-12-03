@@ -89,6 +89,7 @@ BASE_URL=http://localhost:3000 node scripts/test-api.mjs
 | Variable | Required | What it does |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | yes in production | Absolute URLs in docs, sitemap, robots |
+| `ADMIN_USERNAME` | no | Username typed at `/admin`; defaults to `admin`, case-insensitive |
 | `ADMIN_PASSWORD` | yes for admin | Password typed at `/admin` |
 | `ADMIN_SESSION_SECRET` | yes for admin | Signs the session cookie and salts IP hashes (32+ chars) |
 | `REQUIRE_API_KEY` | no | `true` makes every public read need a key |

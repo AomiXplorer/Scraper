@@ -33,6 +33,7 @@ Nunito Sans is the display and body face. JetBrains Mono is reserved for machine
 - Primary controls: mint fill with dark text, pill shape, 48px height; compact navigation controls have a 44px target.
 - Panels use 18–24px corners. Inputs use 12px corners. Focus rings appear instantly.
 - Mobile navigation and the documentation sidebar have explicit collapsible controls.
+- Admin sign-in pairs a mascot welcome with a compact username/password form. Verify both credentials, provide a password reveal control and inline errors, and keep the fields accessible on mobile. The dashboard retains the shared application theme.
 
 ## Motion
 

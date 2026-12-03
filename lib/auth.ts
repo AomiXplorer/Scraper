@@ -45,6 +45,15 @@ export function checkPassword(input: string): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
+export function checkAdminCredentials(username: string, password: string): boolean {
+  const expectedUsername = (process.env.ADMIN_USERNAME?.trim() || "admin").toLowerCase();
+  const supplied = crypto.createHash("sha256").update(username.trim().toLowerCase()).digest();
+  const expected = crypto.createHash("sha256").update(expectedUsername).digest();
+  const usernameMatches = crypto.timingSafeEqual(supplied, expected);
+  const passwordMatches = checkPassword(password);
+  return usernameMatches && passwordMatches;
+}
+
 export async function isAdmin(): Promise<boolean> {
   const store = await cookies();
   return verifySessionValue(store.get(ADMIN_COOKIE)?.value);
