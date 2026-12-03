@@ -39,8 +39,32 @@ export default function AuthoringPage() {
     <article className="prose">
       <h1 style={{ fontSize: "var(--text-display-s)" }}>Writing a scraper</h1>
       <p className="lede" style={{ marginTop: "var(--space-md)" }}>
-        One .mjs file exports three things. The platform turns them into routes, docs and a playground
-        without any other change.
+        Unggah file .mjs, .js, atau .cjs. Client Node.js yang mengekspor fungsi dikenali otomatis;
+        kontrak Aomi tetap tersedia untuk mengatur endpoint secara rinci.
+      </p>
+
+      <h2>Client Node.js otomatis</h2>
+      <p>
+        Fungsi ESM, object berisi fungsi, dan CommonJS didukung. Tidak perlu menambahkan
+        <code>meta</code>, <code>endpoints</code>, atau <code>handlers</code> ke client sederhana.
+      </p>
+      <pre className="code-block">{`export async function search(query, { page = 1 } = {}) {
+  const url = new URL("https://example.com/search");
+  url.searchParams.set("q", query);
+  url.searchParams.set("page", String(page));
+  return (await fetch(url)).json();
+}`}</pre>
+      <p>
+        Contoh ini menjadi <code>GET /nama-file/v1/search?query=demo&amp;page=2</code>.
+        <code>getHome</code> menjadi <code>/home</code>, dan <code>getEpisode</code> menjadi
+        <code>/episode</code>. Nama parameter mengikuti fungsi. Nilai bawaan angka dan boolean
+        dipertahankan, termasuk di object options.
+      </p>
+      <p>
+        Dashboard menampilkan endpoint yang dikenali sebelum file didaftarkan. Slug dan versi
+        bisa diisi sendiri. Shebang dan blok CLI dengan penjaga <code>import.meta.url</code> /
+        <code>process.argv</code> atau <code>require.main === module</code> tidak dijalankan.
+        Parameter nested, rest arguments, dan instance class memerlukan kontrak eksplisit di bawah.
       </p>
 
       <h2>The contract</h2>
@@ -114,8 +138,8 @@ export default function AuthoringPage() {
       <ul>
         <li>Use plain ESM syntax and export <code>meta</code>, <code>endpoints</code>, <code>handlers</code>.</li>
         <li>
-          Import <code>cheerio</code> or <code>axios</code>. Any other import is rejected when the file
-          is loaded.
+          Gunakan <code>cheerio</code>, <code>axios</code>, <code>node:url</code>, atau <code>node:buffer</code>
+          melalui import atau require literal. Fetch dan Axios memakai batas jaringan per request.
         </li>
         <li>Fetch public http and https hosts.</li>
         <li>Keep the response under 2 MB and finish inside 9 seconds.</li>
@@ -127,7 +151,7 @@ export default function AuthoringPage() {
         <li>Return a response larger than the cap, or hold the request open with a timer.</li>
       </ul>
       <div className="notice">
-        Uploaded files run in a separate context with no process, no require and no filesystem, but
+        Uploaded files run in a separate context with no process, no arbitrary require and no filesystem, but
         they are not a hard security boundary: the platform trusts whoever registers a scraper. Only
         the admin can register one, and that is the boundary. Treat third party .mjs as code you have
         reviewed.
@@ -137,7 +161,7 @@ export default function AuthoringPage() {
       <h3>From the dashboard</h3>
       <p>
         Admin, Scrapers, Add scraper. The file is checked by loading it in the sandbox before anything
-        is saved; a module that throws, exports the wrong shape or imports a module that is not allowed
+        is saved; a module that throws, has no supported exported functions or imports a module that is not allowed
         is rejected with the reason. The source and the metadata go to Redis, and the
         endpoint is live without a redeploy.
       </p>

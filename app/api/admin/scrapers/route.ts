@@ -4,6 +4,7 @@ import { storageEnabled, uploadScraperSource } from "@/lib/storage";
 import { loadModuleFromSource } from "@/lib/scraper/sandbox";
 import { clearModuleCache } from "@/lib/registry";
 import { ApiError } from "@/lib/scraper/errors";
+import { clearRunCache } from "@/lib/runner";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,10 +31,10 @@ export async function POST(request: Request): Promise<Response> {
     const form = await request.formData();
     const file = form.get("file");
     if (!(file instanceof File)) {
-      throw new ApiError("VALIDATION_ERROR", "Attach the .mjs file in the file field");
+      throw new ApiError("VALIDATION_ERROR", "Lampirkan file .mjs, .js, atau .cjs pada kolom file");
     }
-    if (!file.name.endsWith(".mjs")) {
-      throw new ApiError("VALIDATION_ERROR", "The file must end in .mjs");
+    if (!/\.(?:mjs|cjs|js)$/i.test(file.name)) {
+      throw new ApiError("VALIDATION_ERROR", "File harus berakhiran .mjs, .js, atau .cjs");
     }
     if (file.size > MAX_SOURCE_BYTES) {
       throw new ApiError("VALIDATION_ERROR", `The file is larger than ${MAX_SOURCE_BYTES} bytes`);
@@ -43,7 +44,12 @@ export async function POST(request: Request): Promise<Response> {
 
     let module;
     try {
-      module = await loadModuleFromSource({ source, label: file.name });
+      module = await loadModuleFromSource({ source, label: file.name, identity: {
+        slug: String(form.get("slug") || "").trim() || undefined,
+        version: String(form.get("version") || "").trim() || undefined,
+        name: String(form.get("name") || "").trim() || undefined,
+        description: String(form.get("description") || "").trim() || undefined,
+      } });
     } catch (error) {
       throw new ApiError("VALIDATION_ERROR", (error as Error).message, {
         hint: "The module is loaded in the sandbox before anything is saved. Fix the error and upload again.",
@@ -73,9 +79,10 @@ export async function POST(request: Request): Promise<Response> {
     });
 
     clearModuleCache(slug, version);
+    clearRunCache();
     await db.audit("scraper.register", { slug, version, endpoints: module.endpoints.length }).catch(() => undefined);
 
-    return Response.json({ ok: true, scraper: row, endpoints: module.endpoints.length });
+    return Response.json({ ok: true, scraper: row, endpoints: module.endpoints.length, format: module.format });
   } catch (error) {
     return fail(error);
   }

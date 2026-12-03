@@ -84,7 +84,7 @@ export function createGuardedFetch(parentSignal: AbortSignal) {
       if (url.username || url.password) throw new Error("Credentials in the URL are not allowed");
       await assertPublicHost(url.hostname);
 
-      const signal = AbortSignal.any([parentSignal, AbortSignal.timeout(12_000)]);
+      const signal = AbortSignal.any([parentSignal, AbortSignal.timeout(12_000), ...(request.signal ? [request.signal] : [])]);
       const response = await fetch(url, {
         ...request,
         redirect: "manual",
@@ -105,11 +105,17 @@ export function createGuardedFetch(parentSignal: AbortSignal) {
       }
 
       const body = await readLimited(response);
-      return new Response(body, {
+      const result = new Response([204, 205, 304].includes(response.status) ? null : body, {
         status: response.status,
         statusText: response.statusText,
         headers: response.headers,
       });
+      // Clients commonly inspect response.url after redirects, as native fetch allows.
+      Object.defineProperties(result, {
+        url: { value: response.url || url.href },
+        redirected: { value: hop > 0 },
+      });
+      return result;
     }
 
     throw new Error("Too many redirects");

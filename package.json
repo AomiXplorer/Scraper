@@ -12,9 +12,11 @@
     "prebuild": "node scripts/sync-scrapers.mjs",
     "predev": "node scripts/sync-scrapers.mjs",
     "scrapers:sync": "node scripts/sync-scrapers.mjs",
-    "test:security": "node scripts/test-security.mjs"
+    "test:security": "node scripts/test-security.mjs",
+    "test:upload": "node --import tsx scripts/test-scraper-upload.mjs"
   },
   "dependencies": {
+    "acorn": "^8.19.0",
     "axios": "^1.7.9",
     "cheerio": "^1.0.0",
     "next": "16.5.0",

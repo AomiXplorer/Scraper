@@ -43,6 +43,7 @@ export interface ScraperContext {
 export type HandlerInput = Record<string, string>;
 
 export interface ScraperModule {
+  format?: "platform" | "node-client";
   meta: ScraperMeta;
   endpoints: EndpointSpec[];
   handlers: Record<string, (ctx: ScraperContext, input: HandlerInput) => Promise<unknown>>;

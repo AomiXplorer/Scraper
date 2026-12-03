@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface ScraperItem {
   id?: string;
@@ -60,6 +60,10 @@ export function AdminDashboard() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [issued, setIssued] = useState<string | null>(null);
+  const [uploadPreview, setUploadPreview] = useState<{ meta: { slug: string; version: string }; format: string; endpoints: { id: string; path: string }[] } | null>(null);
+  const [validatingUpload, setValidatingUpload] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const validationRequest = useRef(0);
 
   const load = useCallback(async () => {
     const response = await fetch("/api/admin/state", { cache: "no-store" });
@@ -246,47 +250,66 @@ export function AdminDashboard() {
             style={{ marginTop: "var(--space-md)" }}
             onSubmit={async (event) => {
               event.preventDefault();
-              const form = new FormData(event.currentTarget);
+              const element = event.currentTarget;
+              const form = new FormData(element);
               setError(null);
               setMessage(null);
-              const response = await fetch("/api/admin/scrapers", { method: "POST", body: form });
-              const body = (await response.json()) as { ok: boolean; error?: string; endpoints?: number };
-              if (!body.ok) {
-                setError(body.error ?? "Upload rejected");
-                return;
-              }
-              setMessage(`Registered with ${body.endpoints} endpoints. It is live now.`);
-              (event.target as HTMLFormElement).reset();
-              await load();
+              setUploading(true);
+              try {
+                const response = await fetch("/api/admin/scrapers", { method: "POST", body: form });
+                const body = (await response.json()) as { ok: boolean; error?: string; endpoints?: number };
+                if (!body.ok) throw new Error(body.error ?? "Upload ditolak");
+                setMessage(`Scraper aktif dengan ${body.endpoints} endpoint.`);
+                element.reset(); setUploadPreview(null);
+                await load();
+              } catch (error) { setError(error instanceof Error ? error.message : "Upload gagal. Coba lagi."); }
+              finally { setUploading(false); }
             }}
           >
             <div className="admin-grid">
               <div>
                 <label className="field-label" htmlFor="file">
-                  Scraper file (.mjs)
+                  File scraper (.mjs, .js, .cjs)
                 </label>
-                <input id="file" name="file" type="file" accept=".mjs" required className="input" style={{ paddingTop: 10 }} />
+                <input id="file" name="file" type="file" accept=".mjs,.js,.cjs" required className="input" disabled={uploading} style={{ paddingTop: 10 }} onChange={async (event) => {
+                  const file = event.currentTarget.files?.[0];
+                  const id = ++validationRequest.current;
+                  setUploadPreview(null); setError(null); setValidatingUpload(Boolean(file));
+                  if (!file) return;
+                  try {
+                    if (file.size > 200 * 1024) throw new Error("Ukuran file maksimal 200 KB.");
+                    const response = await fetch("/api/admin/validate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: await file.text(), filename: file.name }) });
+                    const result = await response.json();
+                    if (id !== validationRequest.current) return;
+                    if (!result.ok) throw new Error(result.error ?? "File tidak dapat dibaca.");
+                    setUploadPreview(result);
+                  } catch (error) { if (id === validationRequest.current) setError(error instanceof Error ? error.message : "Validasi gagal."); }
+                  finally { if (id === validationRequest.current) setValidatingUpload(false); }
+                }} />
               </div>
               <div>
                 <label className="field-label" htmlFor="slug">
                   Slug (optional)
                 </label>
-                <input id="slug" name="slug" className="input" placeholder="from the file's meta" />
+                <input id="slug" name="slug" className="input" placeholder={uploadPreview?.meta.slug ?? "Otomatis dari file"} />
               </div>
               <div>
                 <label className="field-label" htmlFor="version">
                   Version (optional)
                 </label>
-                <input id="version" name="version" className="input" placeholder="v1" />
+                <input id="version" name="version" className="input" placeholder={uploadPreview?.meta.version ?? "v1"} />
               </div>
             </div>
             <p className="small">
-              The file is loaded in the sandbox first. A module that throws, exports the wrong shape or
-              imports anything but cheerio and axios is rejected before anything is stored.
+              Mendukung kontrak Aomi dan client Node.js yang mengekspor fungsi. Fungsi, parameter,
+              dan endpoint dikenali otomatis; bagian CLI tidak dijalankan. Modul tersedia: axios,
+              cheerio, node:url, dan node:buffer. Maksimal 200 KB.
             </p>
+            {validatingUpload ? <p className="small" role="status">Mengenali fungsi dan parameter…</p> : null}
+            {uploadPreview ? <details className="notice"><summary>{uploadPreview.format === "node-client" ? "Client Node.js" : "Kontrak Aomi"} dikenali: {uploadPreview.endpoints.length} endpoint</summary><ul>{uploadPreview.endpoints.map(endpoint => <li key={endpoint.id}><code>GET {endpoint.path}</code></li>)}</ul></details> : null}
             <div>
-              <button type="submit" className="key key--primary" disabled={!state.environment.storageEnabled}>
-                Register scraper
+              <button type="submit" className="key key--primary" disabled={!state.environment.storageEnabled || validatingUpload || uploading || !uploadPreview}>
+                {uploading ? "Mengunggah…" : "Daftarkan scraper"}
               </button>
               {!state.environment.storageEnabled ? (
                 <span className="small" style={{ marginLeft: 12 }}>

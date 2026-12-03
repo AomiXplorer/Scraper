@@ -34,7 +34,7 @@ async function loadRepoModule(entry: ManifestEntry): Promise<ScraperModule> {
 async function loadStoredModule(row: ScraperRow): Promise<ScraperModule> {
   if (!row.source_path) throw new Error(`${row.slug}/${row.version} has no stored source`);
   const source = await readScraperSource(row.source_path);
-  return loadModuleFromSource({ source, label: `${row.slug}/${row.version}` });
+  return loadModuleFromSource({ source, label: `${row.slug}/${row.version}`, identity: { slug: row.slug, version: row.version, name: row.name, description: row.description ?? undefined } });
 }
 
 async function getModule(slug: string, version: string, row?: ScraperRow): Promise<ScraperModule> {
