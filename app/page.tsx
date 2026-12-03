@@ -1,5 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Playfair_Display } from "next/font/google";
+import { TypeGarden } from "@/components/type-garden";
+import { TypedHeadline } from "@/components/typed-headline";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { IntroSplash } from "@/components/intro-splash";
@@ -9,29 +12,31 @@ import { SectionReveal } from "@/components/section-reveal";
 import { getActiveScrapers } from "@/lib/registry";
 import "./landing/landing.css";
 
+const gardenFont = Playfair_Display({ subsets: ["latin"], weight: "700", variable: "--font-garden-face", display: "swap" });
+
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function HomePage() {
   const scrapers = await getActiveScrapers();
   return (
-    <div className="landing">
+    <div className={`landing ${gardenFont.variable}`}>
       <IntroSplash />
+      <LivingEnvironment />
       <SiteNav current="home" />
       <main id="main">
         <section className="aomi-hero" id="home" aria-labelledby="hero-title">
           <div className="container aomi-hero__grid">
             <div className="aomi-hero__copy">
-              <h1 id="hero-title">Explore data.<br />Build something.</h1>
+              <TypeGarden />
+              <TypedHeadline />
               <p>Jelajahi scraper, akses REST API, dan bangun idemu bersama Aomi.</p>
               <div className="aomi-hero__actions">
                 <Link href="/docs" className="key key--primary">Explore API Docs</Link>
                 <a href="#request" className="key key--ghost">Try API Request</a>
               </div>
-              <div className="aomi-hero__signature"><span className="aomi-signature-line" aria-hidden="true" /><span>Scraping & REST API<br /><span>Ruang kecil untuk ide yang terus tumbuh.</span></span></div>
             </div>
             <figure className="aomi-art">
-              <LivingEnvironment />
               <Image src="/mascot/aomi-mint.webp" data-mascot-main alt="Maskot Aomi berambut hitam, bermata biru, dengan jaket mint dan pita pink, tersenyum sambil membuat tanda damai" width={736} height={1226} sizes="(max-width: 639px) 290px, (max-width: 1000px) 340px, 410px" preload className="aomi-art__mascot" />
               <figcaption className="aomi-art__caption"><span>Halo, developer.</span><span>Ayo bikin sesuatu.</span></figcaption>
               <div className="aomi-art__snippet" aria-label="Contoh path API"><span>Contoh request</span><code><span>GET</span> /api/v1/games/family100</code></div>

@@ -3,129 +3,120 @@
 import { useEffect, useRef } from "react";
 import type * as Three from "three";
 
-/** One small, deferred scene. The original illustration always remains a DOM image. */
+// A single persistent stage, choreographed from the hero to the footer.
 export function LivingEnvironment() {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const element = host.current;
-    const hero = element?.closest<HTMLElement>(".aomi-hero");
-    const root = element?.closest<HTMLElement>(".landing");
-    if (!element || !hero || !root) return;
+    const mount = host.current, root = mount?.closest<HTMLElement>(".landing");
+    if (!mount || !root) return;
     const media = matchMedia("(prefers-reduced-motion: reduce)");
-    let disposed = false, teardown = () => {}, cancelIdle = () => {};
+    let disposed = false, started = false, cleanup = () => {}, idle = 0;
     async function initialize() {
-      if (disposed || media.matches) return;
+      if (disposed || media.matches || started) return;
+      started = true;
       const THREE = await import("three");
-      if (disposed || media.matches) return;
-      let renderer: Three.WebGLRenderer;
-      try {
-        const canvas = document.createElement("canvas");
-        const context = canvas.getContext("webgl2", { alpha: true, antialias: innerWidth > 700, powerPreference: "low-power" });
-        if (!context) { element!.dataset.state = "fallback"; return; }
-        renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: innerWidth > 700, powerPreference: "low-power" });
-      }
-      catch { element!.dataset.state = "fallback"; return; }
-      const mount = element!, area = hero!, landing = root!;
-      const css = getComputedStyle(mount);
-      const color = (name: string) => new THREE.Color(css.getPropertyValue(name).trim());
+      if (disposed) return;
+      if (media.matches) { started = false; return; }
+      const element = mount!, page = root!;
+      const canvas = document.createElement("canvas");
       const small = innerWidth < 700;
+      const context = canvas.getContext("webgl2", { alpha: true, antialias: !small, powerPreference: "low-power" });
+      if (!context) { element.dataset.state = "fallback"; return; }
+      const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: !small });
       renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1 : 1.5));
       renderer.setClearColor(0, 0); renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.domElement.setAttribute("aria-hidden", "true");
-      mount.appendChild(renderer.domElement);
-      const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, .1, 40);
-      camera.position.z = 10;
-      const environment = new THREE.Group(); scene.add(environment);
+      canvas.setAttribute("aria-hidden", "true"); element.appendChild(canvas);
+      const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, .1, 50);
+      camera.position.z = 11;
+      const css = getComputedStyle(element), color = (token: string) => new THREE.Color(css.getPropertyValue(token).trim());
       const geometries = new Set<Three.BufferGeometry>(), materials = new Set<Three.Material>();
-      teardown = () => { geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); };
       const geometry = <T extends Three.BufferGeometry,>(g: T) => { geometries.add(g); return g; };
       const material = <T extends Three.Material,>(m: T) => { materials.add(m); return m; };
-      scene.add(new THREE.AmbientLight(color("--anime-cyan"), 2));
-      const light = new THREE.DirectionalLight(color("--anime-mint"), 3); light.position.set(-3, 4, 5); scene.add(light);
-      const panelGeometry = geometry(new THREE.BoxGeometry(1.65, 2.35, .035));
-      const panelMaterial = material(new THREE.MeshStandardMaterial({ color: color("--anime-mint"), transparent: true, opacity: .055, metalness: .15, roughness: .75, depthWrite: false }));
-      const edgeMaterial = material(new THREE.LineBasicMaterial({ color: color("--anime-mint"), transparent: true, opacity: .18 }));
-      const edgeGeometry = geometry(new THREE.EdgesGeometry(panelGeometry));
-      const panels: Three.Group[] = [];
-      for (let n = 0; n < 2; n++) {
-        const panel = new THREE.Group();
-        panel.add(new THREE.Mesh(panelGeometry, panelMaterial), new THREE.LineSegments(edgeGeometry, edgeMaterial));
-        panel.position.set(n === 0 ? -.75 : 1.05, n === 0 ? .15 : -.5, -1.2 - n * .6);
-        panel.rotation.set(.12, n === 0 ? -.3 : .35, n === 0 ? -.22 : .22);
-        environment.add(panel); panels.push(panel);
-      }
-      const shardGeometry = geometry(new THREE.OctahedronGeometry(.1, 0));
-      const shardMaterial = material(new THREE.MeshStandardMaterial({ color: color("--anime-rose"), roughness: .5, metalness: .12, transparent: true, opacity: .6 }));
-      const shards = Array.from({ length: small ? 3 : 5 }, (_, n) => {
-        const mesh = new THREE.Mesh(shardGeometry, shardMaterial);
-        mesh.position.set(Math.sin(n * 2.4) * 2, Math.cos(n * 1.7) * 2, -.4 - n * .25);
-        mesh.rotation.set(n, n * .8, n * .2); environment.add(mesh); return mesh;
+      const release = () => { geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); };
+      cleanup = release;
+      scene.add(new THREE.AmbientLight(color("--anime-cyan"), 1.6));
+      const key = new THREE.DirectionalLight(color("--anime-mint"), 3.4); key.position.set(-4, 4, 6); scene.add(key);
+      const fill = new THREE.DirectionalLight(color("--anime-rose"), 1.8); fill.position.set(4, -2, 3); scene.add(fill);
+      const sculpture = new THREE.Group(); scene.add(sculpture);
+      const sheetGeometry = geometry(new THREE.BoxGeometry(1.15, 3.2, .045));
+      const edgeGeometry = geometry(new THREE.EdgesGeometry(sheetGeometry));
+      const sheets = Array.from({ length: 3 }, (_, n) => {
+        const hue = color(n === 0 ? "--anime-rose" : n === 1 ? "--anime-cyan" : "--anime-mint");
+        const face = material(new THREE.MeshStandardMaterial({ color: hue, transparent: true, opacity: .085, roughness: .45, metalness: .25, depthWrite: false }));
+        const edge = material(new THREE.LineBasicMaterial({ color: hue, transparent: true, opacity: .36 }));
+        const group = new THREE.Group(); group.add(new THREE.Mesh(sheetGeometry, face), new THREE.LineSegments(edgeGeometry, edge));
+        group.position.set((n - 1) * .94, 0, n === 1 ? .45 : 0); group.rotation.y = (n - 1) * -.65;
+        sculpture.add(group); return group;
       });
-      const positions = new Float32Array((small ? 16 : 28) * 3);
+      const shardGeometry = geometry(new THREE.OctahedronGeometry(.13, 0));
+      const shardMaterial = material(new THREE.MeshStandardMaterial({ color: color("--anime-rose"), transparent: true, opacity: .55, roughness: .55, metalness: .15 }));
+      const shards = Array.from({ length: small ? 4 : 7 }, (_, n) => {
+        const mesh = new THREE.Mesh(shardGeometry, shardMaterial); mesh.rotation.set(n, n * .7, n * .3); sculpture.add(mesh); return mesh;
+      });
+      const positions = new Float32Array((small ? 20 : 36) * 3);
       for (let n = 0; n < positions.length / 3; n++) {
-        positions[n * 3] = Math.sin(n * 127.1) * 2.8;
-        positions[n * 3 + 1] = Math.cos(n * 311.7) * 2.9;
-        positions[n * 3 + 2] = -1 - (n % 5) * .5;
+        positions[n * 3] = Math.sin(n * 127.1) * 6; positions[n * 3 + 1] = Math.cos(n * 311.7) * 4; positions[n * 3 + 2] = -2 - (n % 6) * .6;
       }
-      const pointsGeometry = geometry(new THREE.BufferGeometry()); pointsGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-      const pointsMaterial = material(new THREE.PointsMaterial({ color: color("--anime-cyan"), size: .026, transparent: true, opacity: .35, depthWrite: false }));
-      const dust = new THREE.Points(pointsGeometry, pointsMaterial); environment.add(dust);
-      let raf = 0, visible = true, last = 0, elapsed = 0, until = performance.now() + 4000, pointerX = 0, pointerY = 0, currentX = 0, currentY = 0;
-      const paused = () => document.hidden || !visible || media.matches || landing.dataset.splash === "loading";
+      const dustGeometry = geometry(new THREE.BufferGeometry()); dustGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      const dustMaterial = material(new THREE.PointsMaterial({ color: color("--anime-mint"), size: .025, transparent: true, opacity: .4, depthWrite: false }));
+      const dust = new THREE.Points(dustGeometry, dustMaterial); scene.add(dust);
+      let raf = 0, visible = true, lost = false, last = 0, target = 0, progress = 0, pointerX = 0, pointerY = 0, x = 0, y = 0, until = 0;
+      const paused = () => document.hidden || !visible || lost || media.matches || page.dataset.splash === "loading";
       const stop = () => { cancelAnimationFrame(raf); raf = 0; last = 0; };
+      const anchors = [
+        { x: .56, y: .02, z: -.8, rx: -.16, ry: -.45, rz: -.18, scale: 1.15 },
+        { x: -.64, y: .12, z: .1, rx: .35, ry: .95, rz: .3, scale: 1.05 },
+        { x: .58, y: -.05, z: -1.4, rx: -.35, ry: 2.15, rz: -.25, scale: 1.18 },
+        { x: .12, y: -.22, z: .35, rx: .24, ry: 3.35, rz: .18, scale: .95 },
+      ];
       const render = (now: number) => {
-        raf = 0;
-        if (disposed || paused()) return;
+        raf = 0; if (disposed || paused()) return;
         if (now - last < (small ? 1000 / 24 : 1000 / 30)) { raf = requestAnimationFrame(render); return; }
-        const dt = last ? Math.min((now - last) / 1000, .05) : 0; last = now; elapsed += dt;
-        currentX += (pointerX - currentX) * .09; currentY += (pointerY - currentY) * .09;
-        environment.rotation.y = currentX * .07; environment.rotation.x = currentY * .035;
-        panels.forEach((panel, n) => { panel.position.y = (n === 0 ? .15 : -.5) + Math.sin(elapsed * .55 + n) * .05; });
-        shards.forEach((shard, n) => { shard.rotation.y += dt * .1; shard.position.y = Math.cos(n * 1.7) * 2 + Math.sin(elapsed * .6 + n) * .06; });
-        dust.rotation.z = Math.sin(elapsed * .12) * .015;
-        area.style.setProperty("--mascot-x", `${currentX * 5}px`); area.style.setProperty("--mascot-y", `${currentY * 4}px`);
-        renderer.render(scene, camera); mount.dataset.state = "ready";
-        // Settle after four seconds; pointer and scrolling wake the scene, never an endless idle loop.
-        if (now < until || Math.abs(pointerX - currentX) + Math.abs(pointerY - currentY) > .01) raf = requestAnimationFrame(render);
+        const dt = last ? Math.min((now - last) / 1000, .2) : 1 / 30; last = now;
+        const blend = 1 - Math.exp(-14 * dt);
+        progress += (target - progress) * blend; x += (pointerX - x) * blend; y += (pointerY - y) * blend;
+        if (Math.abs(target - progress) < .0002) progress = target;
+        const path = progress * (anchors.length - 1), index = Math.min(anchors.length - 2, Math.floor(path));
+        const t = THREE.MathUtils.smoothstep(path - index, 0, 1), a = anchors[index], b = anchors[index + 1];
+        const value = (key: keyof typeof a) => THREE.MathUtils.lerp(a[key], b[key], t);
+        const halfWidth = Math.tan(THREE.MathUtils.degToRad(35 / 2)) * 11 * camera.aspect;
+        sculpture.position.set(value("x") * Math.min(halfWidth, 5) + x * .15, value("y") * 3, value("z"));
+        sculpture.rotation.set(value("rx") + y * .05, value("ry") + x * .08, value("rz")); sculpture.scale.setScalar(value("scale") * (small ? .86 : 1));
+        sheets.forEach((sheet, n) => { sheet.rotation.y = (n - 1) * (-.65 + Math.sin(progress * Math.PI * 2) * .48); sheet.position.y = Math.sin(progress * Math.PI * 3 + n) * .12; });
+        shards.forEach((shard, n) => { const angle = n * 2.4 + progress * Math.PI * 2; shard.position.set(Math.cos(angle) * 2.1, Math.sin(angle * .8) * 2.2, Math.sin(angle) * 1.4); shard.rotation.y = n + progress * Math.PI; });
+        dust.rotation.set(progress * .12, progress * -.25, progress * .08);
+        page.style.setProperty("--mascot-x", `${x * 5}px`); page.style.setProperty("--mascot-y", `${y * 4}px`);
+        renderer.render(scene, camera); element.dataset.state = "ready"; element.dataset.progress = progress.toFixed(4);
+        if (now < until || Math.abs(target - progress) > .0002 || Math.abs(pointerX - x) + Math.abs(pointerY - y) > .005) raf = requestAnimationFrame(render);
       };
-      const wake = () => { if (!disposed && !paused()) { until = performance.now() + 4000; if (!raf) raf = requestAnimationFrame(render); } };
-      const move = (event: PointerEvent) => {
-        if (event.pointerType !== "mouse") return;
-        const box = area.getBoundingClientRect(); pointerX = (event.clientX - box.left) / box.width - .5; pointerY = (event.clientY - box.top) / box.height - .5; wake();
+      const wake = () => { if (!disposed && !paused()) { until = performance.now() + 700; if (!raf) raf = requestAnimationFrame(render); } };
+      const scroll = () => {
+        const box = page.getBoundingClientRect(), distance = page.scrollHeight - innerHeight;
+        target = Math.max(0, Math.min(1, -box.top / Math.max(1, distance)));
+        element.style.setProperty("--environment-scroll", String(target)); wake();
       };
+      const move = (event: PointerEvent) => { if (event.pointerType === "mouse") { pointerX = event.clientX / innerWidth - .5; pointerY = event.clientY / innerHeight - .5; wake(); } };
       const leave = () => { pointerX = pointerY = 0; wake(); };
-      const scroll = () => { pointerY = Math.min(.5, -area.getBoundingClientRect().top / innerHeight * .15); wake(); };
-      const fit = () => {
-        const box = mount.getBoundingClientRect(); if (!box.width || !box.height) return;
-        renderer.setSize(box.width, box.height); camera.aspect = box.width / box.height; camera.updateProjectionMatrix(); wake();
-      };
+      const fit = () => { const box = element.getBoundingClientRect(); if (!box.width || !box.height) return; renderer.setSize(box.width, box.height); camera.aspect = box.width / box.height; camera.updateProjectionMatrix(); scroll(); };
       const visibility = () => { if (paused()) stop(); else wake(); };
-      const preference = () => { if (media.matches) { stop(); mount.dataset.state = "fallback"; area.style.removeProperty("--mascot-x"); area.style.removeProperty("--mascot-y"); } else wake(); };
-      const lost = (event: Event) => { event.preventDefault(); stop(); mount.dataset.state = "fallback"; };
-      const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; visibility(); }); observer.observe(area);
-      const resize = new ResizeObserver(fit); resize.observe(mount);
-      const mutation = new MutationObserver(visibility); mutation.observe(landing, { attributes: true, attributeFilter: ["data-splash"] });
-      area.addEventListener("pointermove", move, { passive: true }); area.addEventListener("pointerleave", leave);
-      window.addEventListener("scroll", scroll, { passive: true }); document.addEventListener("visibilitychange", visibility);
-      media.addEventListener("change", preference); renderer.domElement.addEventListener("webglcontextlost", lost);
-      teardown = () => {
-        stop(); observer.disconnect(); resize.disconnect(); mutation.disconnect();
-        area.removeEventListener("pointermove", move); area.removeEventListener("pointerleave", leave);
-        window.removeEventListener("scroll", scroll); document.removeEventListener("visibilitychange", visibility);
-        media.removeEventListener("change", preference); renderer.domElement.removeEventListener("webglcontextlost", lost);
-        geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose());
-        renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
-        area.style.removeProperty("--mascot-x"); area.style.removeProperty("--mascot-y");
+      const preference = () => { if (media.matches) { stop(); element.dataset.state = "fallback"; page.style.removeProperty("--mascot-x"); page.style.removeProperty("--mascot-y"); } else wake(); };
+      const contextLost = (event: Event) => { event.preventDefault(); lost = true; stop(); element.dataset.state = "fallback"; };
+      const resize = new ResizeObserver(fit); resize.observe(element); resize.observe(page);
+      const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; visibility(); }); observer.observe(page);
+      const mutation = new MutationObserver(visibility); mutation.observe(page, { attributes: true, attributeFilter: ["data-splash"] });
+      window.addEventListener("scroll", scroll, { passive: true }); window.addEventListener("pointermove", move, { passive: true }); document.documentElement.addEventListener("pointerleave", leave);
+      document.addEventListener("visibilitychange", visibility); media.addEventListener("change", preference); canvas.addEventListener("webglcontextlost", contextLost);
+      cleanup = () => {
+        stop(); resize.disconnect(); observer.disconnect(); mutation.disconnect(); window.removeEventListener("scroll", scroll); window.removeEventListener("pointermove", move); document.documentElement.removeEventListener("pointerleave", leave);
+        document.removeEventListener("visibilitychange", visibility); media.removeEventListener("change", preference); canvas.removeEventListener("webglcontextlost", contextLost); release(); page.style.removeProperty("--mascot-x"); page.style.removeProperty("--mascot-y");
       };
       fit(); wake();
     }
-    const start = () => { initialize().catch(() => { teardown(); if (element) element.dataset.state = "fallback"; }); };
+    const start = () => { initialize().catch(() => { cleanup(); mount!.dataset.state = "fallback"; }); };
     const preference = () => { if (!media.matches) start(); };
-    if (media.matches) media.addEventListener("change", preference, { once: true });
-    else {
-      const timer = window.setTimeout(start, 250); cancelIdle = () => clearTimeout(timer);
-    }
-    return () => { disposed = true; cancelIdle(); media.removeEventListener("change", preference); teardown(); };
+    media.addEventListener("change", preference);
+    idle = window.setTimeout(start, 200);
+    return () => { disposed = true; clearTimeout(idle); media.removeEventListener("change", preference); cleanup(); };
   }, []);
   return <div className="living-environment" ref={host} aria-hidden="true"><div className="living-environment__fallback"><span /><span /></div></div>;
 }

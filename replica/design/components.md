@@ -10,7 +10,7 @@ Splash: status announcement with resource progress, no focusable controls and no
 
 Illustration: full-proportion original cutout with descriptive alt, no facial synthesis or rotation. Hero pointer offset capped at a few pixels. Supporting pose lazy-loads below the fold. Avatar is a separate small face detail.
 
-Environment: decorative aria-hidden scene and static fallback. One deferred Three.js canvas, finite settling motion, offscreen/hidden pause, reduced-motion parity, full cleanup.
+Environment: decorative aria-hidden fixed scene and static fallback. One deferred Three.js canvas transforms folded sheets and fragments from hero to footer in both scroll directions, settles using time-based interpolation, pauses while the tab is hidden, and fully cleans up on route changes. Reduced motion remains static. Type Garden is the original separate 2D canvas above the headline; its original two-second word loop and credit are retained. Headline types its two lines sequentially after splash readiness, with reserved geometry and complete accessible server-rendered text.
 
 ## CSS and Tailwind mapping
 

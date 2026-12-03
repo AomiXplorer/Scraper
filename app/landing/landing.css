@@ -1,12 +1,12 @@
 /* Hallmark · v2.0.0 · theme: Aomi charcoal (by request) · redesign: full · genre: modern-minimal · shape: illustrated workbench · hero: editorial split · nav: solid mascot wordmark · footer: documentation index · job: try · signature: original mint-jacket Aomi with a restrained living environment · posture: restrained */
 /* Hallmark · pre-emit critique: P4 H5 E4 S5 R5 V5 · weakest: E, preserve the character silhouette and tune the small-screen composition before adding visual detail */
 /* Hallmark · waive 44c · the user explicitly requests headline left and mascot right · the illustration has deliberate breathing room and its own caption */
-/* Hallmark · dropped https://type-garden.vercel.app/, Type Garden, #goodbye, .kinetic-core · user requested replacement of the old visual system and mascot; REST destinations remain reachable */
+/* Hallmark · restored Type Garden and page-wide scroll choreography · user explicitly preserves these features while requesting a new 3D concept */
 /* Hallmark · reworded "Rasa penasaran. Jadi REST API." to "Explore data. Build something." · owner's supplied new hero direction */
 /* Hallmark · reworded "Banyak sumber. Bebas bereksperimen." to "Datanya beragam. Idenya punya kamu." · owner's full homepage composition */
 /* Hallmark · reworded "Sumber baru. Ide baru." to "Masih banyak yang bisa kita bangun." · retains the expanding scraper concept */
 /* Hallmark · dropped "Masih penasaran?" · owner's redesign replaces the repeated closing with the original white-outfit character and authoring action */
-/* Hallmark · hero-review: subagent · ship · 0 findings · finish-review: subagent · ship · 0 findings · idea gap: none */
+/* Hallmark · motion override: user explicitly requests the original growing typography, sequential typing entrance and 3D transforms through the full page */
 @import "./tokens.css";
 @import "./base.css";
 
@@ -31,9 +31,11 @@ html { scroll-behavior: smooth; scroll-padding-top: 100px; }
 .aomi-art__snippet > span { color: var(--anime-muted); font-size: 11px; display: block; margin-bottom: 8px; }
 .aomi-art__snippet code { font: 400 11px/1.6 var(--font-outlier); color: var(--anime-secondary); white-space: nowrap; }
 .aomi-art__snippet code > span { color: var(--anime-mint); margin-right: 8px; }
-.living-environment { position: absolute; inset: 0 -20px; z-index: -1; pointer-events: none; }
+.living-environment { position: fixed; inset: 0; height: 100svh; z-index: 0; pointer-events: none; }
+.landing > main, .landing > .footer { position: relative; z-index: 1; }
+.landing > .nav { z-index: 40; }
 .living-environment canvas { display: block; width: 100%; height: 100%; }
-.living-environment__fallback { position: absolute; inset: 100px 40px 80px; }
+.living-environment__fallback { position: absolute; inset: 18% 10% 18% 60%; }
 .living-environment__fallback > span { position: absolute; width: 62%; height: 72%; border: 1px solid var(--anime-rule); background: var(--anime-paper); opacity: .5; transform: rotate(-13deg); }
 .living-environment__fallback > span:nth-child(2) { inset: 40px 0 auto auto; transform: rotate(12deg); opacity: .3; }
 .living-environment[data-state="ready"] .living-environment__fallback { display: none; }
@@ -70,7 +72,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 100px; }
 .request-workbench__empty, .request-workbench__error { font-size: 13px; line-height: 1.8; color: var(--anime-muted); max-width: 35ch; }
 .request-workbench__error { color: var(--anime-error); }
 .request-workbench pre { max-height: 260px; overflow: auto; font: 400 12px/1.8 var(--font-outlier); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--anime-secondary); scrollbar-color: var(--anime-edge) var(--anime-paper); }
-.aomi-possibilities { padding-block: 88px 96px; background: var(--anime-paper); border-block: 1px solid var(--anime-rule); }
+.aomi-possibilities { padding-block: 88px 96px; background: color-mix(in srgb, var(--anime-paper) 70%, var(--anime-clear)); border-block: 1px solid var(--anime-rule); }
 .aomi-possibilities__head { display: flex; justify-content: space-between; align-items: flex-end; gap: 48px; margin-bottom: 48px; }
 .aomi-possibilities__head > p { max-width: 45ch; color: var(--anime-muted); font-size: 16px; line-height: 1.8; }
 .aomi-directory { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--anime-rule); }
@@ -91,7 +93,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 100px; }
 .aomi-about__art figcaption { margin-top: 12px; color: var(--anime-rose); font-size: 12px; }
 .aomi-about p { margin-top: 24px; max-width: 45ch; color: var(--anime-muted); font-size: 16px; line-height: 1.8; }
 .aomi-about .key { margin-top: 24px; }
-.landing .footer { background: var(--anime-night); }
+.landing .footer { background: color-mix(in srgb, var(--anime-night) 65%, var(--anime-clear)); }
 .landing .footer__inner { padding-block: 56px; }
 .landing .footer__word { color: var(--anime-ink); font-size: 44px; }
 .landing .footer__line { font-size: 13px; color: var(--anime-muted); }
@@ -143,7 +145,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 100px; }
   .aomi-art__caption { top: 46px; right: 0; font-size: 11px; }
   .aomi-art__snippet { bottom: 0; left: 0; padding: 12px 16px; }
   .aomi-art__snippet code { font-size: 10px; }
-  .living-environment { inset: 0 -8px; }
+  .living-environment__fallback { inset: 32% 20% 18% 30%; }
   .aomi-hero__foot { padding-block: 16px; margin-top: 24px; }
   .aomi-hero__foot > span { display: none; }
   .aomi-hero__foot a { justify-content: space-between; width: 100%; }
@@ -182,3 +184,26 @@ html { scroll-behavior: smooth; scroll-padding-top: 100px; }
   .intro-splash { display: none; }
   .intro-splash *, .landing * { animation: none !important; transition: none !important; }
 }
+
+/* Original Type Garden is kept above the new typing headline. */
+.garden { position: relative; max-width: 320px; margin: -8px 0 16px; min-width: 0; }
+.garden__stage { height: 104px; position: relative; }
+.garden canvas { width: 100%; height: 100%; display: block; opacity: 0; }
+.garden canvas.is-ready { opacity: 1; }
+.garden__fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--anime-ink); font: 700 38px/1 var(--font-garden); }
+.garden__fallback.is-ready { display: none; }
+.garden__credit { font: 400 12px/1.5 var(--font-body); color: var(--anime-muted); text-align: center; }
+.garden__credit a { text-underline-offset: 3px; }
+.typed-headline__line { display: block; white-space: nowrap; }
+.typed-headline[data-phase="waiting"] .typed-headline__letter { opacity: 0; }
+.typed-headline[data-phase="typing"] .typed-headline__letter[data-visible="false"] { opacity: 0; }
+@media (max-width: 47.99rem) {
+  .garden { width: 260px; max-width: 100%; margin-top: -16px; margin-bottom: 20px; }
+  .garden__stage { height: 96px; }
+  .garden__credit { text-align: left; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typed-headline .typed-headline__letter { opacity: 1 !important; animation: none !important; }
+}
+
+@media (max-width: 22rem) { .aomi-hero h1 { font-size: 32px; } }
