@@ -21,6 +21,7 @@ export default function ErrorsPage() {
   return (
     <article className="prose">
       <h1 style={{ fontSize: "var(--text-display-s)" }}>Errors and status codes</h1>
+      <p className="notice">REST API <code>/api/v1</code> memakai <code>400 VALIDATION_ERROR</code> untuk input yang tidak valid, <code>404 ENDPOINT_NOT_FOUND</code> untuk fitur yang tidak ditemukan, dan <code>503 PROVIDER_UNAVAILABLE</code> bila koneksi sumber belum disiapkan. Kegagalan sumber mendapat 502/504. Scraper mandiri tetap memakai kontrak error di bawah.</p>
       <p className="lede" style={{ marginTop: "var(--space-md)" }}>
         One shape for every failure. The HTTP status is the category; the code is the exact reason.
       </p>

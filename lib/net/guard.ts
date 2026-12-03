@@ -64,15 +64,29 @@ export async function assertPublicHost(hostname: string): Promise<void> {
   }
 }
 
-async function readLimited(response: Response): Promise<ArrayBuffer> {
+async function readLimited(response: Response, maxBytes = MAX_BYTES): Promise<ArrayBuffer> {
   const declared = Number(response.headers.get("content-length") ?? "0");
-  if (declared > MAX_BYTES) throw new Error(`Response is larger than ${MAX_BYTES} bytes`);
-  const buffer = await response.arrayBuffer();
-  if (buffer.byteLength > MAX_BYTES) throw new Error(`Response is larger than ${MAX_BYTES} bytes`);
-  return buffer;
+  if (declared > maxBytes) { await response.body?.cancel(); throw new Error(`Response is larger than ${maxBytes} bytes`); }
+  if (!response.body) return new ArrayBuffer(0);
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const next = await reader.read();
+      if (next.done) break;
+      size += next.value.byteLength;
+      if (size > maxBytes) { await reader.cancel(); throw new Error(`Response is larger than ${maxBytes} bytes`); }
+      chunks.push(next.value);
+    }
+  } finally { reader.releaseLock(); }
+  const result = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { result.set(chunk, offset); offset += chunk.byteLength; }
+  return result.buffer;
 }
 
-export function createGuardedFetch(parentSignal: AbortSignal) {
+export function createGuardedFetch(parentSignal: AbortSignal, limits: { timeoutMs?: number; maxBytes?: number } = {}) {
   return async function guardedFetch(input: string | URL, init?: RequestInit): Promise<Response> {
     let url = new URL(typeof input === "string" ? input : input.toString());
     let request = init ?? {};
@@ -84,7 +98,7 @@ export function createGuardedFetch(parentSignal: AbortSignal) {
       if (url.username || url.password) throw new Error("Credentials in the URL are not allowed");
       await assertPublicHost(url.hostname);
 
-      const signal = AbortSignal.any([parentSignal, AbortSignal.timeout(12_000), ...(request.signal ? [request.signal] : [])]);
+      const signal = AbortSignal.any([parentSignal, AbortSignal.timeout(limits.timeoutMs ?? 12_000), ...(request.signal ? [request.signal] : [])]);
       const response = await fetch(url, {
         ...request,
         redirect: "manual",
@@ -104,7 +118,7 @@ export function createGuardedFetch(parentSignal: AbortSignal) {
         continue;
       }
 
-      const body = await readLimited(response);
+      const body = await readLimited(response, limits.maxBytes);
       const result = new Response([204, 205, 304].includes(response.status) ? null : body, {
         status: response.status,
         statusText: response.statusText,

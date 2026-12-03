@@ -43,6 +43,7 @@ interface ErrorRow {
 }
 
 interface State {
+  restApi?: { endpoints: number; categories: number; sankaConfigured: boolean; pending: number };
   environment: { dbEnabled: boolean; storageEnabled: boolean; requireKey: boolean };
   dbError: string | null;
   scrapers: ScraperItem[];
@@ -139,6 +140,7 @@ export function AdminDashboard() {
         </p>
       ) : null}
 
+      {state.restApi ? <div className="notice" style={{ marginBlock: "var(--space-lg)" }}><p>REST API: {state.restApi.endpoints} endpoint dalam {state.restApi.categories} kategori.</p>{state.restApi.pending ? <p className="small">{state.restApi.pending} fitur Sanka menunggu pengaturan <code>SANKA_API_KEY</code> di Vercel.</p> : null}</div> : null}
       {tab === "overview" ? (
         <div>
           <div className="admin-grid">

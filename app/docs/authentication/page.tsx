@@ -17,7 +17,7 @@ export default function AuthenticationPage() {
         The key goes in <code>x-api-key</code>. An <code>Authorization: Bearer</code> header is accepted
         as well, for clients that only expose that field.
       </p>
-      <pre className="code-block">{`curl https://scraper.aznime.com/anilist/v1/search?q=naruto \\
+      <pre className="code-block">{`curl https://scraper.aznime.com/api/v1/s/youtube?query=anime \\
   -H "x-api-key: sk_scr_xxxxxxxxxxxxxxxxxxxxxxxx"`}</pre>
 
       <h2>Getting a key</h2>

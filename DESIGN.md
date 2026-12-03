@@ -1,12 +1,12 @@
 # Design: Aomi
 
-Shared visual system for Aomi, a scraping and REST API platform with an anime mascot. Every page uses this system; change it deliberately when the owner's direction changes.
+Shared visual system for Aomi, a REST API platform with a separate custom scraper workspace with an anime mascot. Every page uses this system; change it deliberately when the owner's direction changes.
 
 ## System
 
 - Genre: playful developer platform, calm and personal, with an anime visual identity.
 - Homepage: a Three.js mascot entrance, automatic growing typography, an expandable source-agnostic API workflow, a short introduction and a documentation invitation. Never describe Aomi as an anime catalogue or manga reader.
-- Documentation, playground, admin and error pages share the same palette, rounded controls, fonts and mascot navigation.
+- Documentation, scraper workspace, admin and error pages share the same palette, rounded controls, fonts and mascot navigation.
 - Never put endpoint inventories, raw requests, JSON responses or operational metrics on the homepage. Keep these in API Docs and the playground.
 
 ## Tokens
@@ -46,3 +46,7 @@ The entrance splash replays on every homepage mount and every browser refresh. N
 ## Exports
 
 Global system: `app/community.css`. Homepage composition: `app/landing/landing.css`. The homepage does not override global palette roles.
+
+## REST API catalogue
+
+The primary API Docs route lists the complete imported REST catalogue, grouped by category and searchable, with individual reference pages and live GET/POST request forms. Public API paths use `/api/v1`. The secondary homepage action is Scraper at `/scraper`; `/playground` remains compatible. Custom scraper paths and uploads remain available. Do not mark imported endpoints as verified based only on historical source metadata.

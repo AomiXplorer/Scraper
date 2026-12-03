@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { PUBLIC_ENDPOINTS } from "@/lib/rest-api/public-catalog";
 import { getActiveScrapers } from "@/lib/registry";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/docs/authoring",
     "/docs/integration/whatsapp",
     "/docs/integration/javascript",
-    "/playground",
+    "/scraper",
+    "/docs/scrapers",
   ];
 
   return [
@@ -25,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: path === "" ? 1 : 0.7,
     })),
+    ...PUBLIC_ENDPOINTS.map(endpoint => ({ url: `${base}/docs/rest/${endpoint.id}`, changeFrequency: "weekly" as const, priority: 0.7 })),
     ...scrapers.map((scraper) => ({
       url: `${base}/docs/${scraper.slug}`,
       lastModified: new Date(),

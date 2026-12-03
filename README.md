@@ -229,3 +229,9 @@ Run against this commit, Node 20:
 ## Licence
 
 MIT
+
+## REST API catalogue
+
+The catalogue from `AomiXplorer/rest-api` is available at `/docs`, with public routes under `/api/v1` and an OpenAPI document at `/api/openapi`. GET and POST share validation and response envelopes. Source configuration stays server-side (`UPSTREAM_BASE_URL`, `SANKA_BASE_URL`, `SANKA_API_KEY`). Sources returning images or other binary data retain their content type.
+
+Custom scraper uploads and their existing versioned URLs remain supported. The workspace is now named **Scraper** at `/scraper`; `/playground` remains compatible. Sanka-only entries are marked unavailable until their server-side API key is configured. No historical endpoint status is presented as a fresh verification.

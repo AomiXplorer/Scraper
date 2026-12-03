@@ -1,3 +1,5 @@
+import { ENDPOINTS, CATEGORIES } from "@/lib/rest-api/catalog";
+import { isSankaConfigured } from "@/lib/rest-api/clients/sanka-client";
 import { requireAdmin } from "@/lib/auth";
 import { db, dbEnabled } from "@/lib/db";
 import { storageEnabled } from "@/lib/storage";
@@ -59,6 +61,7 @@ export async function GET(): Promise<Response> {
 
     return Response.json({
       ok: true,
+      restApi: { endpoints: ENDPOINTS.length, categories: CATEGORIES.length, sankaConfigured: isSankaConfigured(), pending: isSankaConfigured() ? 0 : ENDPOINTS.filter(endpoint => endpoint.sankaOnly).length },
       environment: {
         dbEnabled,
         storageEnabled,

@@ -7,15 +7,15 @@ export function SiteFooter({ scrapers }: { scrapers: RegisteredScraper[] }) {
       <div className="container footer__inner">
         <div className="footer__mast">
           <p className="footer__word">Aomi</p>
-          <p className="small footer__line">Scraping & REST API. Untuk yang suka ngulik.</p>
+          <p className="small footer__line">REST API & scraper. Untuk yang suka ngulik.</p>
           <p className="small footer__line">
             <a href="https://aznime.com">Aznime</a>
           </p>
         </div>
         <nav className="footer__col" aria-label="Scrapers">
-          <p className="label">Sumber API</p>
+          <p className="label">Scraper mandiri</p>
           <ul>
-            {scrapers.map((scraper) => (
+            {scrapers.slice(0, 4).map((scraper) => (
               <li key={`${scraper.slug}-${scraper.version}`}>
                 <Link href={`/docs/${scraper.slug}`}>
                   {scraper.meta.name}
@@ -51,7 +51,7 @@ export function SiteFooter({ scrapers }: { scrapers: RegisteredScraper[] }) {
               <Link href="/docs/integration/javascript">Fetch and Axios</Link>
             </li>
             <li>
-              <Link href="/playground">Playground</Link>
+              <Link href="/scraper">Scraper</Link>
             </li>
             <li>
               <Link href="/admin">Admin</Link>

@@ -1,0 +1,1090 @@
+{
+  "repository": "AomiXplorer/rest-api",
+  "commit": "f3f6a31014777bb7e935a76a24628c2cec9d4d4e",
+  "endpoints": [
+    {
+      "id": "primbon-cek-potensi-penyakit",
+      "path": "/api/primbon/cek_potensi_penyakit"
+    },
+    {
+      "id": "primbon-artinama",
+      "path": "/api/primbon/artinama"
+    },
+    {
+      "id": "primbon-nomorhoki",
+      "path": "/api/primbon/nomorhoki"
+    },
+    {
+      "id": "primbon-tafsirmimpi",
+      "path": "/api/primbon/tafsirmimpi"
+    },
+    {
+      "id": "primbon-kecocokan-nama-pasangan",
+      "path": "/api/primbon/kecocokan_nama_pasangan"
+    },
+    {
+      "id": "primbon-ramalanjodohbali",
+      "path": "/api/primbon/ramalanjodohbali"
+    },
+    {
+      "id": "primbon-rejeki-hoki-weton",
+      "path": "/api/primbon/rejeki_hoki_weton"
+    },
+    {
+      "id": "primbon-zodiak",
+      "path": "/api/primbon/zodiak"
+    },
+    {
+      "id": "primbon-sifat-usaha-bisnis",
+      "path": "/api/primbon/sifat_usaha_bisnis"
+    },
+    {
+      "id": "primbon-ramalanjodoh",
+      "path": "/api/primbon/ramalanjodoh"
+    },
+    {
+      "id": "info-cuaca",
+      "path": "/api/info/cuaca"
+    },
+    {
+      "id": "info-event-indonesia",
+      "path": "/api/info/event-indonesia"
+    },
+    {
+      "id": "info-bmkg",
+      "path": "/api/info/bmkg"
+    },
+    {
+      "id": "info-jadwaltv",
+      "path": "/api/info/jadwaltv"
+    },
+    {
+      "id": "s-applemusic",
+      "path": "/api/s/applemusic"
+    },
+    {
+      "id": "s-animequotes",
+      "path": "/api/s/animequotes"
+    },
+    {
+      "id": "s-spotify",
+      "path": "/api/s/spotify"
+    },
+    {
+      "id": "s-gitagram",
+      "path": "/api/s/gitagram"
+    },
+    {
+      "id": "s-lahelu",
+      "path": "/api/s/lahelu"
+    },
+    {
+      "id": "s-duckduckgo",
+      "path": "/api/s/duckduckgo"
+    },
+    {
+      "id": "s-bimg",
+      "path": "/api/s/bimg"
+    },
+    {
+      "id": "s-musixmatch",
+      "path": "/api/s/musixmatch"
+    },
+    {
+      "id": "s-brave",
+      "path": "/api/s/brave"
+    },
+    {
+      "id": "s-myinstants",
+      "path": "/api/s/myinstants"
+    },
+    {
+      "id": "s-8font",
+      "path": "/api/s/8font"
+    },
+    {
+      "id": "s-seegore",
+      "path": "/api/s/seegore"
+    },
+    {
+      "id": "s-otakotaku",
+      "path": "/api/s/otakotaku"
+    },
+    {
+      "id": "s-mcpedl",
+      "path": "/api/s/mcpedl"
+    },
+    {
+      "id": "s-googleimg",
+      "path": "/api/s/googleimg"
+    },
+    {
+      "id": "s-mangatoon",
+      "path": "/api/s/mangatoon"
+    },
+    {
+      "id": "s-gsmarena",
+      "path": "/api/s/gsmarena"
+    },
+    {
+      "id": "s-resep",
+      "path": "/api/s/resep"
+    },
+    {
+      "id": "s-youtube",
+      "path": "/api/s/youtube"
+    },
+    {
+      "id": "s-kbbi",
+      "path": "/api/s/kbbi"
+    },
+    {
+      "id": "s-pinterest",
+      "path": "/api/s/pinterest"
+    },
+    {
+      "id": "s-soundcloud",
+      "path": "/api/s/soundcloud"
+    },
+    {
+      "id": "sticker-combot-search",
+      "path": "/api/sticker/combot-search"
+    },
+    {
+      "id": "anime-auratail-search",
+      "path": "/api/anime/auratail-search"
+    },
+    {
+      "id": "anime-auratail-latest",
+      "path": "/api/anime/auratail-latest"
+    },
+    {
+      "id": "anime-auratail-schedule",
+      "path": "/api/anime/auratail-schedule"
+    },
+    {
+      "id": "anime-auratail-detail",
+      "path": "/api/anime/auratail-detail"
+    },
+    {
+      "id": "anime-otakudesu-ongoing",
+      "path": "/api/anime/otakudesu/ongoing"
+    },
+    {
+      "id": "anime-otakudesu-search",
+      "path": "/api/anime/otakudesu/search"
+    },
+    {
+      "id": "anime-otakudesu-download",
+      "path": "/api/anime/otakudesu/download"
+    },
+    {
+      "id": "anime-otakudesu-detail",
+      "path": "/api/anime/otakudesu/detail"
+    },
+    {
+      "id": "anime-anichin-episode",
+      "path": "/api/anime/anichin-episode"
+    },
+    {
+      "id": "anime-anichin-search",
+      "path": "/api/anime/anichin-search"
+    },
+    {
+      "id": "anime-anichin-download",
+      "path": "/api/anime/anichin-download"
+    },
+    {
+      "id": "anime-anichin-latest",
+      "path": "/api/anime/anichin-latest"
+    },
+    {
+      "id": "anime-anichin-popular",
+      "path": "/api/anime/anichin-popular"
+    },
+    {
+      "id": "anime-anichin-detail",
+      "path": "/api/anime/anichin-detail"
+    },
+    {
+      "id": "anime-oploverz-episode",
+      "path": "/api/anime/oploverz-episode"
+    },
+    {
+      "id": "anime-oploverz-ongoing",
+      "path": "/api/anime/oploverz-ongoing"
+    },
+    {
+      "id": "anime-oploverz-search",
+      "path": "/api/anime/oploverz-search"
+    },
+    {
+      "id": "anime-oploverz-download",
+      "path": "/api/anime/oploverz-download"
+    },
+    {
+      "id": "anime-komikindo-search",
+      "path": "/api/anime/komikindo-search"
+    },
+    {
+      "id": "anime-komikindo-detail",
+      "path": "/api/anime/komikindo-detail"
+    },
+    {
+      "id": "anime-komikindo-download",
+      "path": "/api/anime/komikindo-download"
+    },
+    {
+      "id": "anime-samehadaku-search",
+      "path": "/api/anime/samehadaku/search"
+    },
+    {
+      "id": "anime-samehadaku-download",
+      "path": "/api/anime/samehadaku/download"
+    },
+    {
+      "id": "anime-samehadaku-latest",
+      "path": "/api/anime/samehadaku/latest"
+    },
+    {
+      "id": "anime-samehadaku-release",
+      "path": "/api/anime/samehadaku/release"
+    },
+    {
+      "id": "anime-samehadaku-detail",
+      "path": "/api/anime/samehadaku/detail"
+    },
+    {
+      "id": "berita-kompas",
+      "path": "/api/berita/kompas"
+    },
+    {
+      "id": "berita-cnn",
+      "path": "/api/berita/cnn"
+    },
+    {
+      "id": "berita-tribunnews",
+      "path": "/api/berita/tribunnews"
+    },
+    {
+      "id": "berita-jkt48",
+      "path": "/api/berita/jkt48"
+    },
+    {
+      "id": "berita-liputan6",
+      "path": "/api/berita/liputan6"
+    },
+    {
+      "id": "berita-suara",
+      "path": "/api/berita/suara"
+    },
+    {
+      "id": "berita-sindonews",
+      "path": "/api/berita/sindonews"
+    },
+    {
+      "id": "berita-cnbcindonesia",
+      "path": "/api/berita/cnbcindonesia"
+    },
+    {
+      "id": "berita-merdeka",
+      "path": "/api/berita/merdeka"
+    },
+    {
+      "id": "berita-antara",
+      "path": "/api/berita/antara"
+    },
+    {
+      "id": "d-capcut",
+      "path": "/api/d/capcut"
+    },
+    {
+      "id": "d-gdrive",
+      "path": "/api/d/gdrive"
+    },
+    {
+      "id": "d-spotify",
+      "path": "/api/d/spotify"
+    },
+    {
+      "id": "d-savefrom",
+      "path": "/api/d/savefrom"
+    },
+    {
+      "id": "d-github",
+      "path": "/api/d/github"
+    },
+    {
+      "id": "d-douyin",
+      "path": "/api/d/douyin"
+    },
+    {
+      "id": "d-lahelu",
+      "path": "/api/d/lahelu"
+    },
+    {
+      "id": "d-soundcloud",
+      "path": "/api/d/soundcloud"
+    },
+    {
+      "id": "d-snackvideo",
+      "path": "/api/d/snackvideo"
+    },
+    {
+      "id": "d-spotifyv2",
+      "path": "/api/d/spotifyv2"
+    },
+    {
+      "id": "d-tiktok",
+      "path": "/api/d/tiktok"
+    },
+    {
+      "id": "d-fastdl",
+      "path": "/api/d/fastdl"
+    },
+    {
+      "id": "d-igram",
+      "path": "/api/d/igram"
+    },
+    {
+      "id": "d-tiktok-v2",
+      "path": "/api/d/tiktok/v2"
+    },
+    {
+      "id": "d-twitter",
+      "path": "/api/d/twitter"
+    },
+    {
+      "id": "d-ssstwiter",
+      "path": "/api/d/ssstwiter"
+    },
+    {
+      "id": "d-facebook",
+      "path": "/api/d/facebook"
+    },
+    {
+      "id": "d-ytpost",
+      "path": "/api/d/ytpost"
+    },
+    {
+      "id": "d-sssinstagram",
+      "path": "/api/d/sssinstagram"
+    },
+    {
+      "id": "d-ummy",
+      "path": "/api/d/ummy"
+    },
+    {
+      "id": "d-rednote",
+      "path": "/api/d/rednote"
+    },
+    {
+      "id": "r-quotesanime",
+      "path": "/api/r/quotesanime"
+    },
+    {
+      "id": "r-lahelu",
+      "path": "/api/r/lahelu"
+    },
+    {
+      "id": "r-seegore",
+      "path": "/api/r/seegore"
+    },
+    {
+      "id": "r-cats",
+      "path": "/api/r/cats"
+    },
+    {
+      "id": "r-blue-archive",
+      "path": "/api/r/blue-archive"
+    },
+    {
+      "id": "r-neko",
+      "path": "/api/r/neko"
+    },
+    {
+      "id": "r-cecan-japan",
+      "path": "/api/r/cecan/japan"
+    },
+    {
+      "id": "r-cecan-indonesia",
+      "path": "/api/r/cecan/indonesia"
+    },
+    {
+      "id": "r-cecan-vietnam",
+      "path": "/api/r/cecan/vietnam"
+    },
+    {
+      "id": "r-cecan-china",
+      "path": "/api/r/cecan/china"
+    },
+    {
+      "id": "r-cecan-thailand",
+      "path": "/api/r/cecan/thailand"
+    },
+    {
+      "id": "r-cecan-korea",
+      "path": "/api/r/cecan/korea"
+    },
+    {
+      "id": "r-waifu",
+      "path": "/api/r/waifu"
+    },
+    {
+      "id": "tools-ssweb",
+      "path": "/api/tools/ssweb"
+    },
+    {
+      "id": "tools-kodepos",
+      "path": "/api/tools/kodepos"
+    },
+    {
+      "id": "tools-translate",
+      "path": "/api/tools/translate"
+    },
+    {
+      "id": "tools-countryinfo",
+      "path": "/api/tools/countryInfo"
+    },
+    {
+      "id": "tools-subdomains",
+      "path": "/api/tools/subdomains"
+    },
+    {
+      "id": "tools-vcc-generator",
+      "path": "/api/tools/vcc-generator"
+    },
+    {
+      "id": "canvas-welcomev1",
+      "path": "/api/canvas/welcomev1"
+    },
+    {
+      "id": "canvas-captcha",
+      "path": "/api/canvas/captcha"
+    },
+    {
+      "id": "canvas-goodbyev1",
+      "path": "/api/canvas/goodbyev1"
+    },
+    {
+      "id": "canvas-profile",
+      "path": "/api/canvas/profile"
+    },
+    {
+      "id": "canvas-blur",
+      "path": "/api/canvas/blur"
+    },
+    {
+      "id": "canvas-security",
+      "path": "/api/canvas/security"
+    },
+    {
+      "id": "canvas-sertifikat-tolol",
+      "path": "/api/canvas/sertifikat-tolol"
+    },
+    {
+      "id": "canvas-facepalm",
+      "path": "/api/canvas/facepalm"
+    },
+    {
+      "id": "canvas-goodbyev4",
+      "path": "/api/canvas/goodbyev4"
+    },
+    {
+      "id": "canvas-gay",
+      "path": "/api/canvas/gay"
+    },
+    {
+      "id": "canvas-ship",
+      "path": "/api/canvas/ship"
+    },
+    {
+      "id": "canvas-welcomev5",
+      "path": "/api/canvas/welcomev5"
+    },
+    {
+      "id": "canvas-batslap",
+      "path": "/api/canvas/batslap"
+    },
+    {
+      "id": "canvas-greyscale",
+      "path": "/api/canvas/greyscale"
+    },
+    {
+      "id": "canvas-darkness",
+      "path": "/api/canvas/darkness"
+    },
+    {
+      "id": "canvas-kiss",
+      "path": "/api/canvas/kiss"
+    },
+    {
+      "id": "canvas-goodbyev5",
+      "path": "/api/canvas/goodbyev5"
+    },
+    {
+      "id": "canvas-circle",
+      "path": "/api/canvas/circle"
+    },
+    {
+      "id": "canvas-fake-xnxx",
+      "path": "/api/canvas/fake-xnxx"
+    },
+    {
+      "id": "canvas-spotify",
+      "path": "/api/canvas/spotify"
+    },
+    {
+      "id": "canvas-goodbyev3",
+      "path": "/api/canvas/goodbyev3"
+    },
+    {
+      "id": "canvas-ektp",
+      "path": "/api/canvas/ektp"
+    },
+    {
+      "id": "canvas-tweet",
+      "path": "/api/canvas/tweet"
+    },
+    {
+      "id": "canvas-welcomev2",
+      "path": "/api/canvas/welcomev2"
+    },
+    {
+      "id": "canvas-affect",
+      "path": "/api/canvas/affect"
+    },
+    {
+      "id": "canvas-xnxx",
+      "path": "/api/canvas/xnxx"
+    },
+    {
+      "id": "canvas-beautiful",
+      "path": "/api/canvas/beautiful"
+    },
+    {
+      "id": "canvas-welcomev3",
+      "path": "/api/canvas/welcomev3"
+    },
+    {
+      "id": "canvas-invert",
+      "path": "/api/canvas/invert"
+    },
+    {
+      "id": "canvas-welcomev4",
+      "path": "/api/canvas/welcomev4"
+    },
+    {
+      "id": "canvas-level-up",
+      "path": "/api/canvas/level-up"
+    },
+    {
+      "id": "canvas-goodbyev2",
+      "path": "/api/canvas/goodbyev2"
+    },
+    {
+      "id": "canvas-top",
+      "path": "/api/canvas/top"
+    },
+    {
+      "id": "canvas-delete",
+      "path": "/api/canvas/delete"
+    },
+    {
+      "id": "m-photooxy",
+      "path": "/api/m/photooxy"
+    },
+    {
+      "id": "m-ephoto360",
+      "path": "/api/m/ephoto360"
+    },
+    {
+      "id": "m-brat",
+      "path": "/api/m/brat"
+    },
+    {
+      "id": "m-textpro",
+      "path": "/api/m/textpro"
+    },
+    {
+      "id": "games-lengkapikalimat",
+      "path": "/api/games/lengkapikalimat"
+    },
+    {
+      "id": "games-kabupaten",
+      "path": "/api/games/kabupaten"
+    },
+    {
+      "id": "games-tekateki",
+      "path": "/api/games/tekateki"
+    },
+    {
+      "id": "games-tebakjkt",
+      "path": "/api/games/tebakjkt"
+    },
+    {
+      "id": "games-tebakkalimat",
+      "path": "/api/games/tebakkalimat"
+    },
+    {
+      "id": "games-caklontong",
+      "path": "/api/games/caklontong"
+    },
+    {
+      "id": "games-cc-sd",
+      "path": "/api/games/cc-sd"
+    },
+    {
+      "id": "games-tebaklogo",
+      "path": "/api/games/tebaklogo"
+    },
+    {
+      "id": "games-susunkata",
+      "path": "/api/games/susunkata"
+    },
+    {
+      "id": "games-tebakwarna",
+      "path": "/api/games/tebakwarna"
+    },
+    {
+      "id": "games-tebaklagu",
+      "path": "/api/games/tebaklagu"
+    },
+    {
+      "id": "games-asahotak",
+      "path": "/api/games/asahotak"
+    },
+    {
+      "id": "games-tebaklirik",
+      "path": "/api/games/tebaklirik"
+    },
+    {
+      "id": "games-maths",
+      "path": "/api/games/maths"
+    },
+    {
+      "id": "games-tebakkata",
+      "path": "/api/games/tebakkata"
+    },
+    {
+      "id": "games-tebakkimia",
+      "path": "/api/games/tebakkimia"
+    },
+    {
+      "id": "games-surah",
+      "path": "/api/games/surah"
+    },
+    {
+      "id": "games-tebakhewan",
+      "path": "/api/games/tebakhewan"
+    },
+    {
+      "id": "games-tebaktebakan",
+      "path": "/api/games/tebaktebakan"
+    },
+    {
+      "id": "games-tebakbendera",
+      "path": "/api/games/tebakbendera"
+    },
+    {
+      "id": "games-tebakkartun",
+      "path": "/api/games/tebakkartun"
+    },
+    {
+      "id": "games-siapakahaku",
+      "path": "/api/games/siapakahaku"
+    },
+    {
+      "id": "games-tebakgame",
+      "path": "/api/games/tebakgame"
+    },
+    {
+      "id": "games-karakter-freefire",
+      "path": "/api/games/karakter-freefire"
+    },
+    {
+      "id": "games-tebakheroml",
+      "path": "/api/games/tebakheroml"
+    },
+    {
+      "id": "games-tebakgambar",
+      "path": "/api/games/tebakgambar"
+    },
+    {
+      "id": "games-family100",
+      "path": "/api/games/family100"
+    },
+    {
+      "id": "ai-duckai",
+      "path": "/api/ai/duckai"
+    },
+    {
+      "id": "ai-bibleai",
+      "path": "/api/ai/bibleai"
+    },
+    {
+      "id": "ai-gptoss120b",
+      "path": "/api/ai/gptoss120b"
+    },
+    {
+      "id": "ai-glm47flash",
+      "path": "/api/ai/glm47flash"
+    },
+    {
+      "id": "ai-phi2",
+      "path": "/api/ai/phi2"
+    },
+    {
+      "id": "ai-qwq32b",
+      "path": "/api/ai/qwq32b"
+    },
+    {
+      "id": "ai-deepseekr1",
+      "path": "/api/ai/deepseekr1"
+    },
+    {
+      "id": "ai-metaai",
+      "path": "/api/ai/metaai"
+    },
+    {
+      "id": "ai-duckaiimage",
+      "path": "/api/ai/duckaiimage"
+    },
+    {
+      "id": "ai-gemini",
+      "path": "/api/ai/gemini"
+    },
+    {
+      "id": "ai-gita",
+      "path": "/api/ai/gita"
+    },
+    {
+      "id": "stalk-github",
+      "path": "/api/stalk/github"
+    },
+    {
+      "id": "stalk-instagram",
+      "path": "/api/stalk/instagram"
+    },
+    {
+      "id": "stalk-roblox",
+      "path": "/api/stalk/roblox"
+    },
+    {
+      "id": "stalk-twitter",
+      "path": "/api/stalk/twitter"
+    },
+    {
+      "id": "stalk-threads",
+      "path": "/api/stalk/threads"
+    },
+    {
+      "id": "stalk-youtube",
+      "path": "/api/stalk/youtube"
+    },
+    {
+      "id": "stalk-pinterest",
+      "path": "/api/stalk/pinterest"
+    },
+    {
+      "id": "stalk-tiktok",
+      "path": "/api/stalk/tiktok"
+    },
+    {
+      "id": "ai-arona",
+      "path": "/api/ai/arona"
+    },
+    {
+      "id": "ai-realtime",
+      "path": "/api/ai/realtime"
+    },
+    {
+      "id": "ai-prompt-to-image",
+      "path": "/api/ai/prompt-to-image"
+    },
+    {
+      "id": "anime-ppcp",
+      "path": "/api/anime/ppcp"
+    },
+    {
+      "id": "anime-bluearchive",
+      "path": "/api/anime/bluearchive"
+    },
+    {
+      "id": "anime-ttsnahida",
+      "path": "/api/anime/ttsnahida"
+    },
+    {
+      "id": "d-videy",
+      "path": "/api/d/videy"
+    },
+    {
+      "id": "d-ytmp4",
+      "path": "/api/d/ytmp4"
+    },
+    {
+      "id": "d-ytmp3",
+      "path": "/api/d/ytmp3"
+    },
+    {
+      "id": "d-aio",
+      "path": "/api/d/aio"
+    },
+    {
+      "id": "d-npmjs",
+      "path": "/api/d/npmjs"
+    },
+    {
+      "id": "d-terabox",
+      "path": "/api/d/terabox"
+    },
+    {
+      "id": "d-pinterest",
+      "path": "/api/d/pinterest"
+    },
+    {
+      "id": "r-quotes",
+      "path": "/api/r/quotes"
+    },
+    {
+      "id": "manga-mangadex-search",
+      "path": "/api/manga/mangadex-search"
+    },
+    {
+      "id": "manga-mangadex-manga",
+      "path": "/api/manga/mangadex-manga"
+    },
+    {
+      "id": "manga-mangadex-chapters",
+      "path": "/api/manga/mangadex-chapters"
+    },
+    {
+      "id": "manga-mangadex-chapter",
+      "path": "/api/manga/mangadex-chapter"
+    },
+    {
+      "id": "manga-mangadex-latest",
+      "path": "/api/manga/mangadex-latest"
+    },
+    {
+      "id": "nsfw-ass",
+      "path": "/api/nsfw/ass"
+    },
+    {
+      "id": "nsfw-bdsm",
+      "path": "/api/nsfw/bdsm"
+    },
+    {
+      "id": "nsfw-cum",
+      "path": "/api/nsfw/cum"
+    },
+    {
+      "id": "nsfw-gangbang",
+      "path": "/api/nsfw/gangbang"
+    },
+    {
+      "id": "nsfw-hentai",
+      "path": "/api/nsfw/hentai"
+    },
+    {
+      "id": "nsfw-kasedaiki",
+      "path": "/api/nsfw/kasedaiki"
+    },
+    {
+      "id": "nsfw-manstrubation",
+      "path": "/api/nsfw/manstrubation"
+    },
+    {
+      "id": "nsfw-opaianime",
+      "path": "/api/nsfw/opaianime"
+    },
+    {
+      "id": "nsfw-hentaivid",
+      "path": "/api/nsfw/hentaivid"
+    },
+    {
+      "id": "r-justina",
+      "path": "/api/r/justina"
+    },
+    {
+      "id": "r-cek-nomor",
+      "path": "/api/r/cek-nomor"
+    },
+    {
+      "id": "r-cek-nomorinter",
+      "path": "/api/r/cek-nomorinter"
+    },
+    {
+      "id": "s-playstore",
+      "path": "/api/s/playstore"
+    },
+    {
+      "id": "s-npm",
+      "path": "/api/s/npm"
+    },
+    {
+      "id": "s-douyin",
+      "path": "/api/s/douyin"
+    },
+    {
+      "id": "tools-text-to-speech",
+      "path": "/api/tools/text-to-speech"
+    },
+    {
+      "id": "tools-tinyurl",
+      "path": "/api/tools/tinyurl"
+    },
+    {
+      "id": "tools-jadwal-sholat",
+      "path": "/api/tools/jadwal-sholat"
+    },
+    {
+      "id": "tools-jadwal-sholat-inter",
+      "path": "/api/tools/jadwal-sholat-inter"
+    },
+    {
+      "id": "tools-convert-uang",
+      "path": "/api/tools/convert-uang"
+    },
+    {
+      "id": "tools-pagespeed",
+      "path": "/api/tools/pagespeed"
+    },
+    {
+      "id": "tools-webtozip",
+      "path": "/api/tools/webtozip"
+    },
+    {
+      "id": "tools-create-qris",
+      "path": "/api/tools/create-qris"
+    },
+    {
+      "id": "tools-traffic",
+      "path": "/api/tools/traffic"
+    },
+    {
+      "id": "tools-emojitogif",
+      "path": "/api/tools/emojitogif"
+    },
+    {
+      "id": "tools-emojimix",
+      "path": "/api/tools/emojimix"
+    },
+    {
+      "id": "tools-qrcode",
+      "path": "/api/tools/qrcode"
+    },
+    {
+      "id": "tools-2fa-generate",
+      "path": "/api/tools/2fa-generate"
+    },
+    {
+      "id": "tools-2fa-generator",
+      "path": "/api/tools/2fa-generator"
+    },
+    {
+      "id": "tools-autotranslate",
+      "path": "/api/tools/autotranslate"
+    },
+    {
+      "id": "tools-iplookup",
+      "path": "/api/tools/iplookup"
+    },
+    {
+      "id": "stalk-genshin",
+      "path": "/api/stalk/genshin"
+    },
+    {
+      "id": "stalk-ml",
+      "path": "/api/stalk/ml"
+    },
+    {
+      "id": "stalk-minecraft",
+      "path": "/api/stalk/minecraft"
+    },
+    {
+      "id": "stalk-cek-resi",
+      "path": "/api/stalk/cek-resi"
+    },
+    {
+      "id": "stalk-whatsapp",
+      "path": "/api/stalk/whatsapp"
+    },
+    {
+      "id": "m-to-comic",
+      "path": "/api/m/to-comic"
+    },
+    {
+      "id": "m-bratvideo",
+      "path": "/api/m/bratvideo"
+    },
+    {
+      "id": "m-remini",
+      "path": "/api/m/remini"
+    },
+    {
+      "id": "m-removebg",
+      "path": "/api/m/removebg"
+    },
+    {
+      "id": "m-upscale",
+      "path": "/api/m/upscale"
+    },
+    {
+      "id": "m-colorize",
+      "path": "/api/m/colorize"
+    },
+    {
+      "id": "m-restore",
+      "path": "/api/m/restore"
+    },
+    {
+      "id": "berita-liputan6-search",
+      "path": "/api/berita/liputan6/search"
+    },
+    {
+      "id": "berita-liputan6-detail",
+      "path": "/api/berita/liputan6/detail"
+    },
+    {
+      "id": "tools-am-gen",
+      "path": "/api/tools/am-gen"
+    },
+    {
+      "id": "tools-am-bulk",
+      "path": "/api/tools/am-bulk"
+    },
+    {
+      "id": "tools-tempmail",
+      "path": "/api/tools/tempmail"
+    },
+    {
+      "id": "tools-tempmail-inbox",
+      "path": "/api/tools/tempmail-inbox"
+    },
+    {
+      "id": "tools-tempmail-delete",
+      "path": "/api/tools/tempmail-delete"
+    },
+    {
+      "id": "tools-playstore-home",
+      "path": "/api/tools/playstore-home"
+    },
+    {
+      "id": "tools-playstore-search",
+      "path": "/api/tools/playstore-search"
+    },
+    {
+      "id": "tools-playstore-detail",
+      "path": "/api/tools/playstore-detail"
+    },
+    {
+      "id": "tools-am-send",
+      "path": "/api/tools/am-send"
+    },
+    {
+      "id": "tools-am-verify",
+      "path": "/api/tools/am-verify"
+    }
+  ]
+}

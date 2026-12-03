@@ -1,3 +1,4 @@
+import { PUBLIC_ENDPOINTS, CATEGORIES } from "@/lib/rest-api/public-catalog";
 import { getActiveScrapers } from "@/lib/registry";
 
 export const runtime = "nodejs";
@@ -11,6 +12,7 @@ export async function GET(): Promise<Response> {
     {
       success: true,
       data: {
+        restApi: { basePath: "/api/v1", docs: `${base}/docs`, openapi: `${base}/api/openapi`, categories: CATEGORIES, endpoints: PUBLIC_ENDPOINTS },
         scrapers: scrapers.map((scraper) => ({
           name: scraper.meta.name,
           slug: scraper.slug,

@@ -1,76 +1,19 @@
-import type { Metadata } from "next";
-
-export const metadata: Metadata = { title: "Fetch and Axios" };
-
-export default function JavaScriptPage() {
-  return (
-    <article className="prose">
-      <h1 style={{ fontSize: "var(--text-display-s)" }}>Fetch and Axios</h1>
-      <p className="lede" style={{ marginTop: "var(--space-md)" }}>
-        The same two calls in a browser, a Node script or a serverless function.
-      </p>
-
-      <h2>Native fetch</h2>
-      <pre className="code-block">{`const response = await fetch(
-  "https://scraper.aznime.com/anilist/v1/search?q=naruto",
-  { headers: { "x-api-key": process.env.SCRAPER_API_KEY } }
-);
-
+export const metadata = { title: "Fetch dan Axios" };
+export default function JavaScriptIntegration() {
+  return <article className="prose"><h1>Fetch dan Axios</h1><p className="lede">Panggil REST API Aomi dari browser, Node.js, atau backend-mu.</p><h2>Fetch</h2><pre className="code-block">{`const params = new URLSearchParams({ query: "anime" });
+const response = await fetch("https://scraper.aznime.com/api/v1/s/youtube?" + params);
 const payload = await response.json();
-
-if (!payload.success) {
-  throw new Error(payload.error.code + ": " + payload.error.message);
+if (!response.ok || !payload.success) {
+  throw new Error(payload.error?.message || "Request gagal");
 }
-
-console.log(payload.data.results.length, "results");`}</pre>
-
-      <h2>Axios</h2>
-      <pre className="code-block">{`const axios = require("axios");
-
-const { data } = await axios.get(
-  "https://scraper.aznime.com/anilist/v1/anime/16498",
-  {
-    headers: { "x-api-key": process.env.SCRAPER_API_KEY },
-    timeout: 12000,
-  }
-);
-
-console.log(data.data.title.romaji);`}</pre>
-
-      <h2>Path and query parameters</h2>
-      <table className="table">
-        <thead>
-          <tr>
-            <th>Kind</th>
-            <th>Where it goes</th>
-            <th>Example</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Path</td>
-            <td>Declared in the endpoint path as <code>:name</code></td>
-            <td className="mono">/anilist/v1/anime/16498</td>
-          </tr>
-          <tr>
-            <td>Query</td>
-            <td>After the endpoint path, encoded</td>
-            <td className="mono">/anilist/v1/search?q=naruto&amp;page=2</td>
-          </tr>
-        </tbody>
-      </table>
-      <p>
-        Unknown query parameters are ignored so a tracking suffix cannot break a call. A missing
-        required parameter is a <code>422</code> with the name in the message.
-      </p>
-
-      <h2>Caching</h2>
-      <p>
-        Each endpoint declares its own window and the platform keeps that answer in memory, per
-        instance. Responses are sent with <code>Cache-Control: no-store</code> so a CDN never serves
-        a stale rate limit or a body without a log entry, and <code>x-cache</code> tells you whether
-        the answer came from the store (<code>HIT</code>) or upstream (<code>MISS</code>).
-      </p>
-    </article>
-  );
+console.log(payload.data);`}</pre><h2>Axios (CommonJS)</h2><pre className="code-block">{`const axios = require("axios");
+const { data } = await axios.get("https://scraper.aznime.com/api/v1/s/youtube", {
+  params: { query: "anime" },
+  timeout: 58000,
+});
+console.log(data.data);`}</pre><h2>POST JSON</h2><pre className="code-block">{`const response = await fetch("https://scraper.aznime.com/api/v1/s/youtube", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ query: "anime" }),
+});`}</pre><h2>Respons gambar dan berkas</h2><p>Beberapa fitur Canvas, Maker, dan Random mengembalikan berkas langsung. Periksa header <code>content-type</code> sebelum memanggil <code>response.json()</code>. Gunakan <code>response.blob()</code> di browser atau <code>response.arrayBuffer()</code> di Node.js.</p><h2>Parameter dan error</h2><p>Nama parameter mengikuti dokumentasi setiap fitur. Parameter tidak dikenal atau nilai yang tidak valid mendapat <code>400 VALIDATION_ERROR</code>. Error dari sumber tetap dilaporkan sebagai error. Jika akses memakai key, tambahkan header <code>x-api-key</code>.</p><h2>Scraper mandiri</h2><p>Skrip yang diunggah menggunakan path <code>/nama-scraper/versi/endpoint</code>. Kontrak ini tetap tersedia di ruang Scraper.</p></article>;
 }
