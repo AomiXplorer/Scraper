@@ -1,2 +1,2 @@
-/* Hallmark · v2.0.0 · the shared palette lives in app/community.css */
-:root { --mascot-width: 520px; }
+/* Hallmark · v2.0.0 · semantic palette inherited from app/community.css */
+:root { --mascot-width: 440px; --landing-measure: 1160px; --landing-duration: 200ms; --landing-ease: cubic-bezier(.2,.7,.2,1); }

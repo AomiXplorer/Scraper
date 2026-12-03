@@ -1,0 +1,42 @@
+# Aomi visual redesign
+
+## Scope and preservation
+
+Homepage composition, the shared palette/control tokens, navigation character detail, homepage opening and the supporting Three.js environment were redesigned in place. The existing Next.js App Router, Three.js dependency, API documentation routes, 271 REST endpoint definitions, server handlers, authentication, custom scraper uploads and deployment configuration are retained. The existing `/scraper` and `/playground` routes remain available.
+
+The old cat-hoodie illustration, spinning portal, Type Garden canvas and its unused pause-control component were removed. The new headline and request CTA follow the owner's latest brief. `#home`, `#request`, `#universe` and `#about` provide homepage destinations; documentation, integration and authoring links remain reachable.
+
+## Artwork provenance
+
+The owner supplied two originals:
+
+- `001c6846a3048c29eeb59b8655b4e33c.jpg` — mint outfit, 736×1226, used as the primary character.
+- `c3912b69ffea38b7441dbae154754013.jpg` — white outfit, 736×1064, used for supporting artwork and the opening.
+
+IS-Net anime segmentation produced alpha mattes. Small background remnants were removed with local masking. The RGBA outputs are lossless WebP, preserve original dimensions and original RGB pixels, and contain no face generation, reconstruction or recolouring. The 160×160 avatar is a separate face detail. Source images remain the owner's supplied files; runtime has no segmentation dependency or model download.
+
+## Motion and states
+
+- Main illustration is an ordinary optimized Next image; only a few pixels of pointer translation, no character rotation or mesh.
+- Dynamic Three.js chunk, two shared translucent plane geometries, 3/5 facets and 16/28 points. No rings, postprocessing, shadows, image textures, or per-frame React state.
+- DPR 1/1.5, frame cap 24/30fps, four seconds of settling motion after activity, paused while hidden/offscreen/splash pending. Pointer uses passive events. Resources, listeners, observers and RAF are disposed.
+- CSS fallback always exists; reduced motion avoids importing the Three.js scene. Context failure/loss exposes the static fallback.
+- Splash progress is readiness-based (hero image + fonts), with no forced minimum and a 2.2s fail-open deadline. No skip, session gate, homepage CTA or replicated hero. Refresh and route remount start a fresh resource check. Interactivity returns as soon as readiness resolves; exit is 180ms. Reduced motion bypasses the opening; no JavaScript leaves readable content and working links.
+- Request demo sends only when clicked, exposes loading/abort/HTTP/error states, and shows real response content. API health, speed and availability are never invented.
+
+## Design tokens and checks
+
+`replica/design/tokens.json` and `components.md` describe roles and states. `app/community.css` remains the shared CSS source of truth. The contrast report checks 13 actual pairs with zero AA failures. Hero, mobile layout, request interactions, splash replay, keyboard navigation, WebGL fallback, reduced motion and existing documentation routes are checked with a browser; production response checks are separate from controlled fixtures.
+
+No claim about field FPS, p75 Core Web Vitals or universal endpoint availability is made from local browser testing. Existing Sanka configuration limitations remain unchanged.
+
+## Verification result (2026-12-04)
+
+- Production build completed with TypeScript checks.
+- REST catalogue/provider tests, admin credential tests, Node scraper-upload compatibility tests and security tests passed.
+- Browser layouts at 320, 390, 768, 1280, 1440 and 1920px: images loaded, no horizontal overflow.
+- Production-server browser checks: splash visible during held image loading, replay on refresh, no skip/CTA, main interactivity restored; request success, HTTP failure, loading/disabled and abort states; mobile menu routing, Escape and same-page close; API Docs has 271 references and AI filter returns 14; REST/custom reference, authoring, integration, Scraper, Playground and admin routes respond successfully.
+- Reduced motion: no splash, WebGL canvas or mascot translation. No WebGL: visible static depth and functional actions. No JavaScript: readable content and working links.
+- Instrumented WebGL draw calls stop when the hero leaves the viewport; navigation removes the canvas. Browser sampling observed one canvas with DPR within cap. This is not a field FPS or Core Web Vitals claim.
+- No browser JavaScript exceptions or unexpected console errors on the production build. The forced 503 response test is explicitly expected.
+- Visual lint/render: zero FAIL, REFLEX or WARN. One intentionally removed Type Garden credit link and all rewritten headings are recorded. Hero and finish reviews both returned `ship` with no findings.

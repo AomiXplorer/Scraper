@@ -1,67 +1,72 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Playfair_Display } from "next/font/google";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
-import { TypeGarden } from "@/components/type-garden";
-import { KineticCore } from "@/components/kinetic-core";
 import { IntroSplash } from "@/components/intro-splash";
+import { LivingEnvironment } from "@/components/living-environment";
+import { LandingRequest } from "@/components/landing-request";
+import { SectionReveal } from "@/components/section-reveal";
 import { getActiveScrapers } from "@/lib/registry";
 import "./landing/landing.css";
 
-const gardenFont = Playfair_Display({ subsets: ["latin"], weight: "700", variable: "--font-garden-face", display: "swap" });
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function HomePage() {
   const scrapers = await getActiveScrapers();
   return (
-    <div className={`landing ${gardenFont.variable}`} data-motion="running">
+    <div className="landing">
       <IntroSplash />
-      <KineticCore />
       <SiteNav current="home" />
       <main id="main">
-        <section className="anime-hero" id="home" data-scene="welcome">
-          <div className="container anime-hero__grid">
-            <div className="anime-hero__copy">
-              <h1>Rasa penasaran.<br />Jadi REST API.</h1>
-              <p className="anime-hero__intro">Jelajahi REST API dan scraper untuk membangun idemu bersama Aomi.</p>
-              <TypeGarden />
-              <div className="anime-hero__actions">
-                <Link href="/docs" className="key key--primary">Jelajahi API Docs</Link>
-                <Link href="/scraper" className="key key--ghost">Scraper</Link>
+        <section className="aomi-hero" id="home" aria-labelledby="hero-title">
+          <div className="container aomi-hero__grid">
+            <div className="aomi-hero__copy">
+              <h1 id="hero-title">Explore data.<br />Build something.</h1>
+              <p>Jelajahi scraper, akses REST API, dan bangun idemu bersama Aomi.</p>
+              <div className="aomi-hero__actions">
+                <Link href="/docs" className="key key--primary">Explore API Docs</Link>
+                <a href="#request" className="key key--ghost">Try API Request</a>
               </div>
+              <div className="aomi-hero__signature"><span className="aomi-signature-line" aria-hidden="true" /><span>Scraping & REST API<br /><span>Ruang kecil untuk ide yang terus tumbuh.</span></span></div>
             </div>
-            <figure className="mascot-stage">
-              <Image src="/mascot/aomi.webp" alt="Aomi, maskot berhoodie kucing dengan mata hijau" width={768} height={1213} sizes="(max-width: 640px) 80vw, (max-width: 960px) 55vw, 520px" priority className="mascot-stage__image" />
-              <figcaption className="mascot-note">Aomi di sini. Mau ngulik apa hari ini?</figcaption>
+            <figure className="aomi-art">
+              <LivingEnvironment />
+              <Image src="/mascot/aomi-mint.webp" data-mascot-main alt="Maskot Aomi berambut hitam, bermata biru, dengan jaket mint dan pita pink, tersenyum sambil membuat tanda damai" width={736} height={1226} sizes="(max-width: 639px) 290px, (max-width: 1000px) 340px, 410px" preload className="aomi-art__mascot" />
+              <figcaption className="aomi-art__caption"><span>Halo, developer.</span><span>Ayo bikin sesuatu.</span></figcaption>
+              <div className="aomi-art__snippet" aria-label="Contoh path API"><span>Contoh request</span><code><span>GET</span> /api/v1/games/family100</code></div>
             </figure>
           </div>
+          <div className="container aomi-hero__foot"><span>Data untuk aplikasi, bot, dan eksperimenmu.</span><a href="#request">Mulai dari satu request<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6" /></svg></a></div>
         </section>
 
-        <section className="anime-section universe-section" id="universe" data-scene="universe">
-          <div className="container">
-            <div className="section-intro"><h2>Banyak sumber.<br />Bebas bereksperimen.</h2><p>Dari satu request kecil sampai ide besarmu berikutnya.</p></div>
-            <div className="explore-paths">
-              <Link href="/docs" className="explore-path"><span className="explore-path__index" aria-hidden="true">01</span><span><strong>Temukan sumbernya</strong><span>Jelajahi fitur REST API dan dokumentasi penggunaannya.</span></span><span className="explore-path__icon" aria-hidden="true">＋</span></Link>
-              <Link href="/docs" className="explore-path"><span className="explore-path__index" aria-hidden="true">02</span><span><strong>Coba request-mu</strong><span>Isi parameter dan lihat respons langsung dari halaman API.</span></span><span className="explore-path__icon" aria-hidden="true">＋</span></Link>
-              <Link href="/docs/integration/javascript" className="explore-path"><span className="explore-path__index" aria-hidden="true">03</span><span><strong>Bawa ke proyekmu</strong><span>Hubungkan data ke aplikasi, bot, atau eksperimen buatanmu.</span></span><span className="explore-path__icon" aria-hidden="true">＋</span></Link>
+        <section className="aomi-request" id="request" aria-labelledby="request-title">
+          <div className="container aomi-request__grid" data-reveal>
+            <div className="aomi-request__copy"><h2 id="request-title">Dari rasa penasaran<br />ke respons pertama.</h2><p>Coba satu endpoint Games tanpa parameter. Kirim request dan lihat data yang benar-benar kembali dari API.</p><p className="aomi-request__note">Untuk endpoint lain, parameter, dan kebutuhan API key, lanjutkan ke dokumentasi.</p><Link href="/docs" className="aomi-text-link">Jelajahi semua API<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg></Link></div>
+            <LandingRequest />
+          </div>
+        </section>
+
+        <section className="aomi-possibilities" id="universe" aria-labelledby="possibilities-title">
+          <div className="container" data-reveal>
+            <div className="aomi-possibilities__head"><h2 id="possibilities-title">Datanya beragam.<br />Idenya punya kamu.</h2><p>Temukan fitur yang cocok, baca referensinya, lalu hubungkan ke proyekmu.</p></div>
+            <div className="aomi-directory">
+              <Link href="/docs"><span className="aomi-directory__symbol" aria-hidden="true">{`{ }`}</span><span><strong>REST API</strong><span>Telusuri kategori dan coba endpoint.</span></span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></Link>
+              <Link href="/scraper"><span className="aomi-directory__symbol" aria-hidden="true">{`</>`}</span><span><strong>Scraper</strong><span>Eksplorasi sumber dan skrip mandiri.</span></span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></Link>
+              <Link href="/docs/integration/javascript"><span className="aomi-directory__symbol" aria-hidden="true">{`[ ]`}</span><span><strong>Integrasi</strong><span>Gunakan Fetch, Axios, atau bot WhatsApp.</span></span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></Link>
             </div>
           </div>
         </section>
 
-        <section className="anime-section about-section" id="about" data-scene="together">
-          <div className="container about-section__grid">
-            <div className="about-section__space" aria-hidden="true"><span>好きなものを、一緒に。</span></div>
-            <div className="about-copy"><h2>Sumber baru.<br />Ide baru.</h2><p>Aomi mengumpulkan REST API untuk berbagai kebutuhan, bersama ruang scraper mandiri yang bisa terus bertambah. Pilih fitur dan data yang dibutuhkan.</p><p>Punya sumber baru? Ada panduan menulis scraper supaya koleksi ini bisa terus berkembang.</p><Link href="/docs/authoring" className="key key--primary">Kenali cara kerjanya</Link></div>
+        <section className="aomi-about" id="about" aria-labelledby="about-title">
+          <div className="container aomi-about__grid" data-reveal>
+            <figure className="aomi-about__art"><Image src="/mascot/aomi-white.webp" alt="Aomi dengan pita pink dan pakaian putih, menyapa dengan ekspresi ceria" width={736} height={1064} sizes="(max-width: 640px) 210px, 280px" /><figcaption>Aomi, teman ngulikmu.</figcaption></figure>
+            <div><h2 id="about-title">Masih banyak yang<br />bisa kita bangun.</h2><p>Aomi adalah ruang untuk mengeksplorasi data. Kumpulan REST API dan scraper mandiri ini bisa terus berkembang bersama sumber dan ide baru.</p><Link href="/docs/authoring" className="key key--ghost">Tulis scraper pertamamu</Link></div>
           </div>
-        </section>
-
-        <section className="anime-section closing-section" data-scene="goodbye">
-          <div className="container closing-section__content"><p className="closing-section__kana" aria-hidden="true">またね</p><h2>Masih penasaran?</h2><p>Catatan Aomi sudah menunggu di API Docs.</p><Link href="/docs" className="key key--primary">Buka catatan Aomi</Link></div>
         </section>
       </main>
       <SiteFooter scrapers={scrapers} />
+      <SectionReveal />
     </div>
   );
 }

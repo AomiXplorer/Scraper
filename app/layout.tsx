@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { Nunito_Sans, JetBrains_Mono } from "next/font/google";
+import { Nunito_Sans, JetBrains_Mono, Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 import "./community.css";
+
+const title = Bricolage_Grotesque({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-title", display: "swap" });
 
 const community = Nunito_Sans({ subsets: ["latin"], variable: "--font-community", display: "swap" });
 
@@ -21,7 +23,7 @@ export const metadata: Metadata = {
     template: "%s | Aomi",
   },
   description:
-    "Kumpulan scraper dan REST API untuk berbagai sumber. Jelajahi dokumentasi, coba request di playground, dan bangun integrasi bersama Aomi.",
+    "Kumpulan scraper dan REST API untuk berbagai sumber. Jelajahi dokumentasi, coba request langsung, dan bangun integrasi bersama Aomi.",
   openGraph: {
     title: "Aomi",
     description: "Scraping, REST API, dan ruang untuk bereksperimen bersama Aomi.",
@@ -34,7 +36,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${community.variable} ${mono.variable}`}>
+    <html lang="id" data-scroll-behavior="smooth" className={`${title.variable} ${community.variable} ${mono.variable}`}>
       <body className="anime-theme">
         <a className="skip-link" href="#main">
           Lewati ke konten
