@@ -3,6 +3,7 @@ import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { TypeGarden } from "@/components/type-garden";
 import { LandingMotion } from "@/components/landing-motion";
+import { KineticCore } from "@/components/kinetic-core";
 import { Playfair_Display } from "next/font/google";
 import "./landing/landing.css";
 
@@ -97,29 +98,32 @@ export default async function HomePage() {
     <div className={`landing ${gardenFont.variable}`} data-motion="running">
       <SiteNav current="home" />
       <main id="main">
-        <div className="container motion-toolbar"><LandingMotion /></div>
-        <section className="hero">
-          <div className="container">
-            <div className="hero__grid">
+        <section className="hero motion-story">
+          <div className="hero__pin">
+            <KineticCore />
+            <div className="container hero__layout">
               <div className="hero__text">
-                <h1>From .mjs file<br />to REST endpoint.</h1>
-                <p className="lede hero__lede">
-                  Register a scraper once; it gets routes, docs and a playground.
-                </p>
+                <div className="hero__headings">
+                  <h1>From .mjs file<br />to REST <br />endpoint.</h1>
+                  <div className="hero__chapter" aria-hidden="true">One file in.<br />JSON out.</div>
+                </div>
+                <p className="lede hero__lede">Register a scraper once; it gets routes, docs and a playground.</p>
                 <div className="hero__actions">
-                  <Link href="/playground" className="key key--primary">
-                    Open the playground
-                  </Link>
-                  <Link href="#registry" className="key key--ghost">
-                    Endpoint index
-                  </Link>
+                  <Link href="/playground" className="key key--primary">Open the playground</Link>
+                  <Link href="#registry" className="key key--ghost">Endpoint index</Link>
                 </div>
               </div>
+              <div className="hero__bottom"><code>GET /anilist/v1/home</code><LandingMotion /></div>
+            </div>
+          </div>
+        </section>
 
-              <div className="hero__panel">
-                <TypeGarden />
-                <div className="response-stage">
-                  <div className="response-stage__back" aria-hidden="true"><span>.mjs</span><pre>{SCRAPER_FILE}</pre></div>
+        <section className="section garden-section" id="type-garden">
+          <div className="container">
+            <div className="head-block garden-section__heading"><h2>Type Garden</h2><p className="lede">Your words, in bloom.</p></div>
+            <div className="garden-section__grid">
+              <TypeGarden />
+              <div className="live-response">
                 {hero ? (
                   <figure className="console" style={{ margin: 0 }}>
                     <div className="console__bar">
@@ -147,7 +151,6 @@ export default async function HomePage() {
                     </div>
                   </div>
                 )}
-                </div>
               </div>
             </div>
           </div>

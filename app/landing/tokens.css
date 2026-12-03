@@ -1,22 +1,35 @@
-/* Hallmark · v2.0.0 · theme: brand · palette: landing tokens */
+/* Hallmark · v2.0.0 · theme: brand · palette: graphite, ivory and signal yellow */
 :root {
-  --landing-ground: #0c0e13;
-  --landing-surface: #141820;
-  --landing-raised: #1c222d;
-  --landing-ink: #f2f3f5;
-  --landing-secondary: #c3cad5;
-  --landing-muted: #a1adbf;
-  --landing-rule: #303b4d;
-  --landing-edge: #53647e;
-  --landing-accent: #9ab8ff;
-  --landing-accent-fill: #3257e9;
-  --landing-accent-edge: #2844ad;
-  --landing-accent-wash: #1a2847;
-  --landing-code: #b9cdff;
-  --landing-flower: #e6edff;
-  --landing-stem: #5a81ff;
-  --landing-detail: #4266c9;
-  --landing-shadow: 0 28px 50px -26px #000000b3;
-  --landing-shadow-deep: 0 48px 80px -32px #000000d9;
-  --landing-font-garden: var(--font-garden-face), Georgia, serif;
+  --landing-ground: #191918;
+  --landing-surface: #222221;
+  --landing-raised: #2e2e2c;
+  --landing-ink: #f3f2ed;
+  --landing-secondary: #d0cfc7;
+  --landing-muted: #aaa9a1;
+  --landing-rule: #3b3b36;
+  --landing-edge: #717168;
+  --landing-accent: #e7ed53;
+  --landing-accent-fill: #e7ed53;
+  --landing-accent-edge: #c5cb39;
+  --landing-on-accent: #191b0c;
+  --landing-accent-wash: #343823;
+  --landing-code: #b7e5a3;
+  --landing-flower: #f4d6d0;
+  --landing-stem: #c5ce70;
+  --landing-detail: #a4746c;
+  --landing-shadow: 0 24px 48px -24px #00000080;
+  --core-metal: #242420;
+  --core-edge: #525149;
+  --core-light: #fff0d6;
+  --core-rim: #d6e9dc;
+  --core-signal: #ef5958;
+  --core-bead: #eee862;
+  --core-led-0: #fb6355;
+  --core-led-1: #f6af5c;
+  --core-led-2: #e8e847;
+  --core-led-3: #b7e650;
+  --core-led-4: #00d9a4;
+  --core-led-5: #61d5ed;
+  --core-led-6: #8d9bef;
+  --core-led-7: #e184b0;
 }
