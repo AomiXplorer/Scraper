@@ -194,7 +194,9 @@ Full examples, including a handler that formats results for a chat, are at
 
 - A function has a wall-clock ceiling. The runner aborts at 9 s (`SCRAPER_TIMEOUT_MS`).
 - The filesystem is read-only apart from `/tmp`, so uploaded `.mjs` never touches disk.
-- There is no long-lived process, so caches are per instance and cold starts refill them.
+- There is no long-lived process, so the endpoint cache is per instance and cold starts refill it.
+- API responses are `no-store`. A CDN cache would answer with another caller's rate limit headers
+  and would hide the request from the admin log, so caching happens inside the function instead.
 - Scrapers that need a real browser (Puppeteer, Cloudflare challenges) do not fit the default
   function size. Options: a bigger function with `@sparticuz/chromium`, or run that one scraper on
   a small VPS and register it as an HTTP proxy endpoint here.

@@ -87,7 +87,7 @@ export async function GET(request: Request, context: RouteParams): Promise<Respo
           { cached: false, tookMs: Date.now() - started }
         ),
         200,
-        { "cache-control": "public, max-age=60, s-maxage=300" }
+        { "cache-control": "no-store", "cdn-cache-control": "no-store" }
       );
     }
 
@@ -127,8 +127,6 @@ export async function GET(request: Request, context: RouteParams): Promise<Respo
       });
     }
 
-    const ttl = Math.min(Math.max(match.endpoint.cacheSeconds ?? 60, 0), 3600);
-
     return jsonResponse(
       success(scraper.slug, scraper.version, match.endpoint.id, result.data, {
         cached: result.cached,
@@ -136,7 +134,8 @@ export async function GET(request: Request, context: RouteParams): Promise<Respo
       }),
       200,
       {
-        "cache-control": ttl > 0 ? `public, max-age=${ttl}, s-maxage=${ttl * 2}, stale-while-revalidate=${ttl}` : "no-store",
+        "cache-control": "no-store",
+        "cdn-cache-control": "no-store",
         "x-cache": result.cached ? "HIT" : "MISS",
         "x-took-ms": String(tookMs),
         "x-source": `${scraper.slug}/${scraper.version}`,

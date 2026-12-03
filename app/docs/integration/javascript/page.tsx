@@ -66,9 +66,10 @@ console.log(data.data.title.romaji);`}</pre>
 
       <h2>Caching</h2>
       <p>
-        Each endpoint declares its own window. Responses carry{" "}
-        <code>Cache-Control: public, max-age=…, s-maxage=…</code> and an <code>x-cache</code> header
-        telling you whether you got a stored answer.
+        Each endpoint declares its own window and the platform keeps that answer in memory, per
+        instance. Responses are sent with <code>Cache-Control: no-store</code> so a CDN never serves
+        a stale rate limit or a body without a log entry, and <code>x-cache</code> tells you whether
+        the answer came from the store (<code>HIT</code>) or upstream (<code>MISS</code>).
       </p>
     </article>
   );
