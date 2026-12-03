@@ -10,10 +10,10 @@ export default async function DocsLayout({ children }: { children: React.ReactNo
     <>
       <SiteNav current="docs" />
       <main id="main">
-        <div className="container">
-          <div className="docs">
+        <div className="mx-auto w-full max-w-[var(--container)] px-[var(--gutter)]">
+          <div className="grid grid-cols-1 gap-[var(--space-2xl)] py-[var(--space-2xl)] lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-[var(--space-3xl)]">
             <DocsSidebar scrapers={scrapers} />
-            <div>{children}</div>
+            <div className="min-w-0">{children}</div>
           </div>
         </div>
       </main>
