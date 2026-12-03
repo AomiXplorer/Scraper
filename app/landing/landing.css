@@ -128,13 +128,6 @@
 .intro-splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: var(--anime-night); color: var(--anime-ink); opacity: var(--intro-opacity, 1); isolation: isolate; }
 .intro-splash__stage { position: absolute; inset: 0; z-index: -1; }
 .intro-splash__stage canvas { display: block; width: 100%; height: 100%; }
-.intro-splash__heading { position: absolute; top: max(32px, 6svh); inset-inline: 24px; text-align: center; pointer-events: none; }
-.intro-splash__heading p { font-size: clamp(32px, 5vw, 52px); font-weight: 700; line-height: 1.1; letter-spacing: -.03em; }
-.intro-splash__heading span { display: block; margin-top: 8px; color: var(--anime-muted); font-size: 14px; }
-.intro-splash__welcome { position: absolute; bottom: max(104px, 13svh); padding-inline: 24px; max-width: 40ch; text-align: center; color: var(--anime-secondary); font-size: 14px; }
-.intro-splash__skip { position: absolute; bottom: max(28px, 5svh); min-height: 44px; padding: 12px 28px; border: 1px solid var(--anime-edge); border-radius: 999px; background: var(--anime-paper); color: var(--anime-ink); font: 600 14px var(--font-body); cursor: pointer; transition: transform 180ms ease; }
-.intro-splash__skip:hover { background: var(--anime-raised); }
-.intro-splash__skip:active { transform: scale(.97); }
 .intro-splash__fallback { height: 52svh; width: auto; max-width: 72%; object-fit: contain; opacity: .8; }
 .intro-splash[data-ready="true"] .intro-splash__fallback { display: none; }
 @media (max-width: 39.99rem) {
@@ -144,6 +137,13 @@
   .explore-path > span > span { font-size: 15px; }
   .section-intro h2 { font-size: clamp(32px, 9vw, 40px); }
 }
+
+/* Solid extruded lettering and a crystal helix replace the old portal splash. */
+.intro-splash__caption { position: absolute; bottom: max(32px, 5svh); inset-inline: 24px; text-align: center; pointer-events: none; }
+.intro-splash__caption p { max-width: none; font-size: 16px; line-height: 1.5; color: var(--anime-ink); }
+.intro-splash__caption > span { display: block; margin-top: 4px; font-size: 12px; color: var(--anime-muted); }
+.intro-splash__timeline { width: 112px; height: 2px; margin: 20px auto 0; background: var(--anime-rule); overflow: clip; }
+.intro-splash__timeline > span { display: block; height: 100%; background: var(--anime-mint); transform: scaleX(var(--intro-progress, 0)); transform-origin: left; }
 @media (prefers-reduced-motion: reduce) {
-  .explore-path:hover, .explore-path:active, .intro-splash__skip:active { transform: none; }
+  .explore-path:hover, .explore-path:active { transform: none; }
 }

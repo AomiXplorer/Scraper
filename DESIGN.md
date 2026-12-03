@@ -40,7 +40,7 @@ The homepage portal is a fixed WebGL scene whose transforms follow the entire pa
 
 Type Garden starts with **Aomi**, then **Scapper**, then **For public**, with a new word every 2,000ms of active visible playback. Preserve the requested spelling. There are no visible motion or text pause buttons, per the owner. Retain hover/focus pauses, reduced motion and cleanup.
 
-The entrance splash runs once per browser-tab session on the homepage. It uses Three.js orbital geometry, shader particles, camera choreography and the supplied transparent mascot as a textured plane in 3D space. It opens automatically and can be skipped with Masuk or Escape. Reduced motion bypasses it. Rendering or loading failure opens the page; no JavaScript leaves normal page content available. Cap pixel ratio, release GPU resources, restore focus and scroll state on completion.
+The entrance splash replays on every homepage mount and every browser refresh. No session-storage gate and no skip button or skip shortcut. Its four-second Three.js sequence assembles bevelled solid AOMI letters, reveals the supplied transparent mascot between faceted fragments and sweeping helix ribbons, then dollies the camera through the scene. The mascot remains a textured illustration in 3D space. It opens automatically when the animation finishes. Reduced motion bypasses it. Rendering or loading failure opens the page; no JavaScript leaves normal page content available. Cap pixel ratio, release GPU resources, restore focus and scroll state on completion.
 
 ## Exports
 
