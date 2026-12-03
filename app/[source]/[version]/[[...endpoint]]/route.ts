@@ -50,7 +50,7 @@ export async function GET(request: Request, context: RouteParams): Promise<Respo
   try {
     auth = await authenticate(request);
     const ip = clientIp(request);
-    const limit = rateLimit(`req:${auth.keyPrefix ?? ip}`, auth.rateLimit);
+    const limit = await rateLimit(`req:${auth.keyPrefix ?? ip}`, auth.rateLimit);
     if (!limit.allowed) {
       throw new ApiError("RATE_LIMITED", "Too many requests for this window", {
         hint: `Limit is ${limit.limit} requests per minute. Retry after ${new Date(limit.resetAt).toISOString()}.`,

@@ -165,9 +165,11 @@ Full examples, including a handler that formats results for a chat, are at
 
 - **Admin** is a signed httpOnly cookie (12 h), password compared in constant time.
 - **API keys** are stored as SHA-256 hashes. The key is shown once.
-- **Rate limiting** is per instance, per minute. Vercel may run several instances, so the real
-  ceiling under burst is higher than the nominal number. For a hard global limit, put Redis in
-  front of it (the code leaves a single seam for that in `lib/rate-limit.ts`).
+- **Rate limiting** counts per key (or per address) per minute. Without Redis the counter lives in
+  the function instance, so a burst across instances can exceed the nominal number. Set
+  `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` and the same counter is shared by every
+  instance. The headers (`x-ratelimit-limit`, `-remaining`, `-reset`) report whichever backend is
+  in use.
 - **SSRF**: scraper fetches reject non http(s) schemes, credentials in URLs, private, loopback,
   link-local and metadata addresses (checked after DNS resolution), follow at most three
   redirects, and cap bodies at 6 MB.

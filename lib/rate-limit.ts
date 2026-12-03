@@ -12,7 +12,10 @@ export interface RateLimitResult {
   resetAt: number;
 }
 
-export function rateLimit(key: string, limit: number, windowMs = 60_000): RateLimitResult {
+const UPSTASH_URL = process.env.UPSTASH_REDIS_REST_URL;
+const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
+
+function memoryLimit(key: string, limit: number, windowMs: number): RateLimitResult {
   const now = Date.now();
   const existing = buckets.get(key);
 
@@ -23,13 +26,52 @@ export function rateLimit(key: string, limit: number, windowMs = 60_000): RateLi
   }
 
   existing.count += 1;
-  const allowed = existing.count <= limit;
   return {
-    allowed,
+    allowed: existing.count <= limit,
     limit,
     remaining: Math.max(limit - existing.count, 0),
     resetAt: existing.resetAt,
   };
+}
+
+async function redisLimit(key: string, limit: number, windowMs: number): Promise<RateLimitResult> {
+  const response = await fetch(`${UPSTASH_URL}/pipeline`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${UPSTASH_TOKEN}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify([
+      ["INCR", key],
+      ["PEXPIRE", key, windowMs, "NX"],
+      ["PTTL", key],
+    ]),
+    cache: "no-store",
+  });
+
+  if (!response.ok) throw new Error(`redis ${response.status}`);
+
+  const payload = (await response.json()) as { result: number }[];
+  const count = Number(payload[0]?.result ?? 0);
+  const ttl = Number(payload[2]?.result ?? windowMs);
+
+  return {
+    allowed: count <= limit,
+    limit,
+    remaining: Math.max(limit - count, 0),
+    resetAt: Date.now() + (ttl > 0 ? ttl : windowMs),
+  };
+}
+
+export async function rateLimit(key: string, limit: number, windowMs = 60_000): Promise<RateLimitResult> {
+  if (UPSTASH_URL && UPSTASH_TOKEN) {
+    try {
+      return await redisLimit(key, limit, windowMs);
+    } catch {
+      return memoryLimit(key, limit, windowMs);
+    }
+  }
+  return memoryLimit(key, limit, windowMs);
 }
 
 export function sweepBuckets(): void {
@@ -38,3 +80,5 @@ export function sweepBuckets(): void {
     if (bucket.resetAt <= now) buckets.delete(key);
   }
 }
+
+export const rateLimitShared = Boolean(UPSTASH_URL && UPSTASH_TOKEN);
