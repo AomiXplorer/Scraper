@@ -8,6 +8,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { db, dbEnabled } from "@/lib/db";
 
 export const runtime = "nodejs";
+export const maxDuration = 30;
 export const dynamic = "force-dynamic";
 
 const CORS: Record<string, string> = {
