@@ -1,20 +1,9 @@
 import type { Metadata } from "next";
-import { Familjen_Grotesk, IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
+import { Nunito_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import "./community.css";
 
-const familjen = Familjen_Grotesk({
-  subsets: ["latin"],
-  weight: ["500", "600"],
-  variable: "--font-familjen",
-  display: "swap",
-});
-
-const plex = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-plex",
-  display: "swap",
-});
+const community = Nunito_Sans({ subsets: ["latin"], variable: "--font-community", display: "swap" });
 
 const mono = JetBrains_Mono({
   subsets: ["latin"],
@@ -28,16 +17,16 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://scraper.aznime.com"
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Scraper.Aznime.com · register a .mjs scraper, get a REST API",
-    template: "%s · Scraper.Aznime.com",
+    default: "Aomi — anime, manga & little experiments",
+    template: "%s | Aomi",
   },
   description:
-    "A registry of .mjs scrapers behind versioned REST endpoints, with generated documentation, a playground and an API key system. Built for Next.js on Vercel.",
+    "Ruang kecil untuk pencinta anime dan manga. Jelajahi sumber publik, baca API Docs, dan bereksperimen bersama Aomi.",
   openGraph: {
-    title: "Scraper.Aznime.com",
-    description: "Register a .mjs scraper, get versioned REST endpoints, docs and a playground.",
+    title: "Aomi",
+    description: "Dari anime lovers, untuk kamu yang suka ngulik.",
     url: siteUrl,
-    siteName: "Scraper.Aznime.com",
+    siteName: "Aomi",
     type: "website",
   },
   robots: { index: true, follow: true },
@@ -45,10 +34,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${familjen.variable} ${plex.variable} ${mono.variable}`}>
-      <body>
+    <html lang="id" className={`${community.variable} ${mono.variable}`}>
+      <body className="anime-theme">
         <a className="skip-link" href="#main">
-          Skip to content
+          Lewati ke konten
         </a>
         {children}
       </body>

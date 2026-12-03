@@ -39,8 +39,7 @@ export default async function PlaygroundPage({
           <div className="play-head">
             <h1>Playground</h1>
             <p className="lede">
-              A real call against this deployment. Pick a scraper, fill the parameters, read the status
-              and the JSON that comes back.
+              Ruang main Aomi. Pilih sumber, isi parameternya, lalu lihat data yang datang.
             </p>
           </div>
           <Playground

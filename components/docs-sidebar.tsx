@@ -3,10 +3,10 @@ import type { RegisteredScraper } from "@/lib/scraper/types";
 import { DocsSearch } from "@/components/docs-search";
 
 const BASE = [
-  { href: "/docs", label: "Overview" },
-  { href: "/docs/authentication", label: "Authentication" },
-  { href: "/docs/errors", label: "Errors and status codes" },
-  { href: "/docs/authoring", label: "Writing a scraper" },
+  { href: "/docs", label: "Mulai di sini" },
+  { href: "/docs/authentication", label: "Akses & kunci" },
+  { href: "/docs/errors", label: "Kendala & status" },
+  { href: "/docs/authoring", label: "Menulis scraper" },
 ];
 
 const INTEGRATION = [
@@ -25,7 +25,7 @@ export function DocsSidebar({
     <aside className="docs__side" id="docs-nav" aria-label="Documentation">
       <DocsSearch />
       <div className="docs__group" style={{ marginTop: "var(--space-lg)" }}>
-        <p className="label">Start here</p>
+        <p className="label">Catatan Aomi</p>
         <ul>
           {BASE.map((item) => (
             <li key={item.href} data-search={`${item.label} ${item.href}`}>
@@ -38,7 +38,7 @@ export function DocsSidebar({
       </div>
 
       <div className="docs__group">
-        <p className="label">Scrapers</p>
+        <p className="label">Sumber anime & manga</p>
         <ul>
           {scrapers.map((scraper) => (
             <li key={`${scraper.slug}-${scraper.version}`} data-search={`${scraper.meta.name} ${scraper.slug} ${scraper.endpoints.map((endpoint) => endpoint.path).join(" ")}`}>
@@ -63,7 +63,7 @@ export function DocsSidebar({
       </div>
 
       <div className="docs__group">
-        <p className="label">Integration</p>
+        <p className="label">Integrasi</p>
         <ul>
           {INTEGRATION.map((item) => (
             <li key={item.href} data-search={item.label}>

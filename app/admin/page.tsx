@@ -15,9 +15,9 @@ export default async function AdminPage() {
       <SiteNav />
       <main id="main">
         <div className="container" style={{ paddingBlock: "var(--space-2xl) var(--section-gap-s)" }}>
-          <h1 style={{ fontSize: "var(--text-section)" }}>Admin</h1>
+          <h1 style={{ fontSize: "var(--text-section)" }}>Ruang admin</h1>
           <p className="lede" style={{ margin: "var(--space-md) 0 var(--space-2xl)" }}>
-            Register scrapers, issue keys, read the traffic and the errors.
+            Tempat Aomi merapikan sumber, kunci akses, dan aktivitas.
           </p>
           {signedIn ? <AdminDashboard /> : <AdminLogin configured={configured} />}
         </div>

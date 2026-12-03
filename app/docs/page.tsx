@@ -5,7 +5,7 @@ import { getActiveScrapers } from "@/lib/registry";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Documentation" };
+export const metadata: Metadata = { title: "API Docs" };
 
 const CURL = `curl https://scraper.aznime.com/anilist/v1/home`;
 
@@ -15,10 +15,9 @@ export default async function DocsOverview() {
 
   return (
     <article className="prose">
-      <h1 style={{ fontSize: "var(--text-display-s)" }}>Documentation</h1>
+      <h1 style={{ fontSize: "var(--text-display-s)" }}>API Docs</h1>
       <p className="lede" style={{ marginTop: "var(--space-md)" }}>
-        Every scraper registered here becomes a versioned REST API. This page is the contract: how to
-        call it, what comes back, and how a new scraper gets in.
+        Catatan Aomi buat kamu yang mau ngulik. Pilih sumber, kenali endpoint-nya, lalu coba permintaan pertamamu.
       </p>
 
       <div className="stat-row" style={{ marginTop: "var(--space-xl)" }}>

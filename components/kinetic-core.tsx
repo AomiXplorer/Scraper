@@ -16,7 +16,7 @@ export function KineticCore() {
       const THREE = await import("three");
       if (disposed) return;
       const root = element.closest<HTMLElement>(".landing")!;
-      const track = element.closest<HTMLElement>(".hero")!;
+      const track = root;
       const css = getComputedStyle(element);
       const color = (name: string) => css.getPropertyValue(name).trim();
       const media = matchMedia("(prefers-reduced-motion: reduce)");
@@ -53,16 +53,18 @@ export function KineticCore() {
         const radius = i < 3 ? 2.55 - i * .12 : 2.25 - (i - 3) * .12;
         const ring = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, .14, 112, 1, true), i % 2 ? edge : dark);
         ring.rotation.x = Math.PI / 2;
+        ring.visible = false;
         layer.add(ring);
-        layer.add(torus(radius, .055, edge));
-        layer.add(torus(radius - .1, .035, dark));
-        const teeth = new THREE.InstancedMesh(new THREE.BoxGeometry(.035, .12, .12), dark, 144);
+        layer.add(torus(radius, .024, edge));
+        layer.add(torus(radius - .1, .018, dark));
+        const teeth = new THREE.InstancedMesh(new THREE.BoxGeometry(.025, .055, .035), dark, 144);
         for (let k = 0; k < 144; k++) {
           const angle = k / 144 * Math.PI * 2;
           dummy.position.set(Math.cos(angle) * radius, Math.sin(angle) * radius, 0);
           dummy.rotation.set(0, 0, angle - Math.PI / 2); dummy.updateMatrix();
           teeth.setMatrixAt(k, dummy.matrix);
         }
+        teeth.visible = false;
         layer.add(teeth);
         layer.position.z = -.26 * i;
         layers.push(layer); core.add(layer);
@@ -83,6 +85,7 @@ export function KineticCore() {
             dummy.position.set(Math.cos(a) * (radius - .12), Math.sin(a) * (radius - .12), 0);
             dummy.rotation.set(0, 0, a - Math.PI / 2); dummy.updateMatrix(); vents.setMatrixAt(j, dummy.matrix);
           }
+          vents.visible = false;
           rotating.add(vents);
         }
       }
@@ -93,12 +96,20 @@ export function KineticCore() {
         const a = j / 8 * Math.PI * 2;
         dummy.position.set(Math.cos(a) * 2.25, Math.sin(a) * 2.25, .12); dummy.rotation.set(Math.PI / 2, 0, 0); dummy.updateMatrix(); bolts.setMatrixAt(j, dummy.matrix);
       }
+      bolts.visible = false;
       face.add(bolts);
       const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .014, .018), bright, 48);
-      face.add(bars);
+      face.add(bars); bars.visible = false;
       const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(.038, 8, 6), new THREE.MeshBasicMaterial({ color: color("--core-bead") }), 40);
       face.add(beads);
-      const fins = new THREE.Group(); core.add(fins);
+      const stars = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.06), new THREE.MeshBasicMaterial({ color: color("--core-led-0") }), 18);
+      for (let i = 0; i < 18; i++) {
+        const a = i / 18 * Math.PI * 2, radius = 2.7 + Math.sin(i * 2.3) * .3;
+        dummy.position.set(Math.cos(a) * radius, Math.sin(a) * radius, Math.sin(i) * .3);
+        dummy.rotation.set(a, a * .5, a); dummy.scale.setScalar(.6 + (i % 3) * .35); dummy.updateMatrix(); stars.setMatrixAt(i, dummy.matrix);
+      }
+      core.add(stars); dummy.scale.setScalar(1);
+      const fins = new THREE.Group(); core.add(fins); fins.visible = false;
       for (let i = 0; i < 6; i++) {
         const fin = new THREE.Mesh(new THREE.BoxGeometry(.4, .9, .13), dark);
         const a = i / 6 * Math.PI * 2;
@@ -121,11 +132,16 @@ export function KineticCore() {
         if (!reduced && !hover) phase += dt * .00015;
         progress += (target - progress) * Math.min(1, dt / 90);
         const p = reduced ? 0 : progress;
-        core.rotation.set(.08 + p * .58 + (reduced ? 0 : pointerY * .05), -.16 + p * 1.13 + (reduced ? 0 : pointerX * .08), -.04 - p * .42);
-        core.position.set(.04 - p * .25, p * .15, 0);
-        core.scale.setScalar(1 - p * .22);
+        const vHeight = 2 * Math.tan(THREE.MathUtils.degToRad(35) / 2) * camera.position.z;
+        const worldWidth = vHeight * camera.aspect;
+        const compact = camera.aspect < 1;
+        const horizontal = compact ? Math.cos(p * Math.PI * 3) * .08 : Math.cos(p * Math.PI * 3) * .46;
+        const scale = Math.min(.88, worldWidth / 6.1) * (1 - Math.sin(p * Math.PI) * .12);
+        core.rotation.set(.1 + p * 1.25 + (reduced ? 0 : pointerY * .035), -.2 + p * Math.PI * 2 + (reduced ? 0 : pointerX * .035), -.04 + p * Math.PI);
+        core.position.set(horizontal * worldWidth / 2, compact ? -.8 + Math.sin(p * Math.PI * 2) * .4 : Math.sin(p * Math.PI * 2) * .25, 0);
+        core.scale.setScalar(scale);
         layers.forEach((layer, i) => {
-          layer.position.z = -.26 * i - p * i * .37 + p * 1.3;
+          layer.position.z = -.1 * i - Math.sin(p * Math.PI * 3) ** 2 * i * .21 + Math.sin(p * Math.PI * 3) ** 2 * .6;
           layer.rotation.z = p * (i % 2 ? -.11 : .11) * i;
           rotations[i].rotation.z = (i % 2 ? -1 : 1) * phase * (i === 0 ? .45 : .7);
         });
@@ -140,8 +156,8 @@ export function KineticCore() {
         }
         bars.instanceMatrix.needsUpdate = true;
         for (let i = 0; i < 40; i++) {
-          const t = i / 39, x = (t - .5) * 3;
-          const y = Math.sin(t * Math.PI * 1.75 + phase * 4) * .6;
+          const t = i / 40, x = Math.cos(t * Math.PI * 2 + phase) * 1.7;
+          const y = Math.sin(t * Math.PI * 2 + phase) * .6;
           dummy.position.set(x, y, .23); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); beads.setMatrixAt(i, dummy.matrix);
         }
         beads.instanceMatrix.needsUpdate = true;
@@ -154,9 +170,9 @@ export function KineticCore() {
         const box = element.getBoundingClientRect();
         if (!box.width || !box.height) return;
         renderer.setSize(box.width, box.height); camera.aspect = box.width / box.height;
-        camera.position.z = camera.aspect < 1 ? 11.8 : 10.5; camera.updateProjectionMatrix(); scroll();
+        camera.position.z = camera.aspect < 1 ? 12.5 : 10.5; camera.updateProjectionMatrix(); scroll();
       };
-      const observe = new ResizeObserver(resize); observe.observe(element);
+      const observe = new ResizeObserver(resize); observe.observe(element); observe.observe(track);
       const io = new IntersectionObserver(([entry]) => {
         visible = entry.isIntersecting; if (visible) { last = 0; scroll(); }
         else { cancelAnimationFrame(raf); raf = 0; }
@@ -196,6 +212,6 @@ export function KineticCore() {
   }, []);
 
   return <div className="kinetic-core" ref={host} data-ready={ready} aria-hidden="true">
-    <div className="core-fallback"><div /><div /><div /><span>{"{ }"}</span></div>
+    <div className="core-fallback"><div /><div /><div /><span>✧</span></div>
   </div>;
 }

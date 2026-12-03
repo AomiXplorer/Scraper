@@ -1,41 +1,14 @@
-/* Hallmark · v2.0.0 · scoped landing base */
+/* Hallmark · v2.0.0 · Aomi landing base, shared community palette */
 .landing {
-  --color-paper: var(--landing-ground);
-  --color-paper-2: var(--landing-surface);
-  --color-paper-3: var(--landing-raised);
-  --color-ink: var(--landing-ink);
-  --color-ink-2: var(--landing-secondary);
-  --color-muted: var(--landing-muted);
-  --color-rule: var(--landing-rule);
-  --color-rule-2: var(--landing-edge);
-  --color-accent: var(--landing-accent);
-  --color-accent-2: var(--landing-code);
-  --color-accent-deep: var(--landing-accent);
-  --color-accent-wash: var(--landing-accent-wash);
-  --color-accent-ink: var(--landing-on-accent);
-  --color-focus: var(--landing-accent);
-  --color-graphite: var(--landing-surface);
-  --color-graphite-2: var(--landing-raised);
-  --color-key-face: var(--landing-raised);
-  --color-key-edge: var(--landing-rule);
-  --shadow-key: none;
-  --shadow-key-accent: none;
   --font-garden: var(--font-garden-face), Georgia, serif;
-  --garden-flower: var(--landing-flower);
-  --garden-stem: var(--landing-stem);
-  --garden-detail: var(--landing-detail);
-  --garden-text: var(--landing-ink);
-  --garden-vein: var(--landing-ground);
-  background: var(--color-paper);
-  color: var(--color-ink);
-  color-scheme: dark;
-  caret-color: var(--color-accent);
-  scrollbar-color: var(--color-rule-2) var(--color-paper);
+  --garden-flower: var(--anime-rose);
+  --garden-stem: var(--anime-mint);
+  --garden-detail: var(--anime-lilac);
+  --garden-text: var(--anime-ink);
+  --garden-vein: var(--anime-night);
+  --core-progress: 0;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
 }
-.landing :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; transition: none; }
-.landing ::selection { background: var(--color-accent-wash); color: var(--color-ink); }
-.landing h1, .landing h2, .landing h3 { overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
-.landing button:disabled { opacity: .5; cursor: not-allowed; }
-@media (prefers-reduced-motion: reduce) {
-  .landing *, .landing *::before, .landing *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-}
+.landing h1, .landing h2 { min-width: 0; overflow-wrap: break-word; text-wrap: balance; }
