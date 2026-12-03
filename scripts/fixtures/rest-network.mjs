@@ -7,6 +7,7 @@ globalThis.fetch=async(input,init)=>{
  if(!url.hostname.endsWith('.fixture.test'))return nativeFetch(input,init);
  if(url.pathname.includes('/canvas/'))return new Response(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXhQAAAAASUVORK5CYII=','base64'),{headers:{'content-type':'image/png'}});
  const fields=init?.body?JSON.parse(init.body):Object.fromEntries(url.searchParams);
+ if(Object.values(fields).includes('html-source'))return new Response('<html>Fixture upstream page</html>',{headers:{'content-type':'text/html'}});
  if(Object.values(fields).includes('source-error'))return Response.json({status:false,error:'Fixture source failure'});
  const payload={fixture:true,query:fields.query??fields.text??fields.q??'',method:init?.method??'GET'};
  return Response.json(url.hostname.startsWith('sanka')?{status:true,result:payload}:{status:true,data:payload});

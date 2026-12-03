@@ -67,7 +67,18 @@ async function handle(request: Request, context: Context): Promise<Response> {
       const { provider: _private, ...meta } = outcome.meta;
       if (outcome.kind === "error") { status = outcome.status; return reply(jsonErr(status, outcome.code, outcome.message, undefined, { ...meta, path: label, time_ms: Date.now() - started })); }
       status = 200;
-      if (outcome.binary) return reply(new Response(new Blob([new Uint8Array(outcome.binary.bytes)]), { headers: { "content-type": outcome.binary.contentType, "cache-control": "public, max-age=3600", "x-time-ms": String(Date.now() - started) } }));
+      if (outcome.binary) {
+        const type = outcome.binary.contentType.split(";")[0].trim().toLowerCase();
+        if (!/^(image\/|audio\/|video\/|application\/(octet-stream|pdf|zip|gzip|x-zip-compressed)$)/.test(type)) {
+          status = 502;
+          return reply(jsonErr(502, "UPSTREAM_INVALID_RESPONSE", "Sumber mengembalikan format respons yang tidak didukung."));
+        }
+        return reply(new Response(new Blob([new Uint8Array(outcome.binary.bytes)]), { headers: {
+          "content-type": outcome.binary.contentType, "cache-control": "public, max-age=3600", "x-time-ms": String(Date.now() - started),
+          "content-security-policy": "default-src 'none'; sandbox",
+          ...(!/^(image\/(?!svg\+xml)|audio\/|video\/)/.test(type) ? { "content-disposition": "attachment" } : {}),
+        } }));
+      }
       return reply(jsonOk(outcome.data, "Request berhasil", { ...meta, path: label, time_ms: Date.now() - started }));
     } finally { clearTimeout(timer!); controller.abort(); }
   } catch (error) {
