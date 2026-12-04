@@ -2,17 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { PublicRestEndpoint } from "@/lib/rest-api/public-catalog";
-import { readVault, type VaultKey } from "./key-vault";
-
-export interface PlaygroundKey {
-  id: string;
-  name: string;
-  type: "free" | "premium";
-  status: "active" | "revoked" | "expired";
-  masked: string;
-}
+import { useEffect, useRef, useState } from "react";
+import { useEndpointRequest } from "./request-context";
 
 interface RunResult {
   status: number;
@@ -28,22 +19,10 @@ interface RunResult {
 
 const SAMPLE_KEYS = ["Authorization", "x-api-key", "content-type", "x-quota-limit", "x-quota-remaining", "x-quota-used", "x-quota-reset", "x-ratelimit-limit", "x-ratelimit-remaining"];
 
-export function EndpointPlayground({
-  endpoint,
-  userKeys,
-  signedIn,
-}: {
-  endpoint: PublicRestEndpoint;
-  userKeys: PlaygroundKey[];
-  signedIn: boolean;
-}) {
+export function EndpointPlayground() {
   const pathname = usePathname();
-  const [method, setMethod] = useState(endpoint.method === "POST" ? "POST" : "GET");
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [source, setSource] = useState<string>(userKeys[0]?.id ?? "manual");
+  const { endpoint, userKeys, signedIn, method, setMethod, values, setValues, source, setSource, manualKey, setManualKey, vault, selectedKey, needsPaste, activeKey, keyType, url, body } = useEndpointRequest();
   const [gate, setGate] = useState(false);
-  const [manualKey, setManualKey] = useState("");
-  const [vault, setVault] = useState<VaultKey[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
@@ -53,53 +32,12 @@ export function EndpointPlayground({
   const blobRef = useRef<string | null>(null);
 
   useEffect(() => {
-    setVault(readVault());
-  }, []);
-
-  useEffect(() => {
     return () => {
       controller.current?.abort();
       if (blobRef.current) URL.revokeObjectURL(blobRef.current);
     };
   }, []);
 
-  const vaultSecret = useMemo(() => vault.find((entry) => entry.id === source)?.secret ?? "", [source, vault]);
-  const ownedKey = useMemo(() => userKeys.find((entry) => entry.id === source) ?? null, [source, userKeys]);
-  const selectedKey = useMemo(() => ownedKey ?? vault.find((entry) => entry.id === source) ?? null, [ownedKey, source, vault]);
-  const needsPaste = Boolean(source) && source !== "manual" && !vaultSecret;
-
-  const activeKey = useMemo(() => {
-    if (!source || source === "manual") return manualKey.trim();
-    return vaultSecret || (needsPaste ? manualKey.trim() : "");
-  }, [source, manualKey, vaultSecret, needsPaste]);
-
-  const keyType = useMemo(() => {
-    if (!source || source === "manual") return null;
-    return selectedKey?.type ?? null;
-  }, [source, selectedKey]);
-
-  const missingUserKey = needsPaste;
-
-  const query = useMemo(() => {
-    if (method !== "GET") return "";
-    const params = new URLSearchParams();
-    for (const param of endpoint.params) {
-      const value = values[param.name]?.trim();
-      if (value) params.set(param.name, value);
-    }
-    return params.toString();
-  }, [method, values, endpoint.params]);
-
-  const body = useMemo(() => {
-    const payload: Record<string, string> = {};
-    for (const param of endpoint.params) {
-      const value = values[param.name]?.trim();
-      if (value) payload[param.name] = value;
-    }
-    return payload;
-  }, [values, endpoint.params]);
-
-  const url = `${endpoint.path}${query ? `?${query}` : ""}`;
   const premiumBlocked = endpoint.access === "premium" && keyType === "free";
   const keyUnusable = selectedKey && "status" in selectedKey && selectedKey.status !== "active" ? selectedKey.status : null;
 
@@ -197,11 +135,6 @@ export function EndpointPlayground({
     }
   }
 
-  const curlHeaders = [`-H 'accept: application/json'`, activeKey ? `-H 'Authorization: Bearer $AOMI_API_KEY'` : ""].filter(Boolean).join(" \\\n  ");
-  const curl = method === "POST"
-    ? `curl -X POST '${endpoint.path}' \\\n  ${curlHeaders} \\\n  -H 'Content-Type: application/json' \\\n  --data '${JSON.stringify(body)}'`
-    : `curl '${url}'${activeKey ? ` \\\n  ${curlHeaders}` : ""}`;
-
   return (
     <div className="docs-panel" id="playground">
       <h2>API Playground</h2>
@@ -222,18 +155,11 @@ export function EndpointPlayground({
                 {vault.some((stored) => stored.id === entry.id) ? " · sesi ini" : ""}
               </option>
             ))}
-            {vault
-              .filter((entry) => !userKeys.some((owned) => owned.id === entry.id))
-              .map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.name} · {entry.type} (sesi ini)
-                </option>
-              ))}
             <option value="manual">Tempel key manual</option>
           </select>
           {signedIn && userKeys.length > 0 ? (
             <p className="play-hint">
-              Secret key hanya tampil sekali saat dibuat atau diregenerasi. Pilih key-mu di atas, lalu tempel secret-nya di bawah.
+              Key yang tersedia di sesi browser terisi otomatis ke request dan cURL. Untuk key dari sesi lain, tempel secret-nya sekali.
             </p>
           ) : null}
           {signedIn && userKeys.length === 0 ? <p className="play-hint">Kamu belum punya API key. Buat di Dashboard, lalu kembali ke sini.</p> : null}
@@ -242,10 +168,10 @@ export function EndpointPlayground({
               Setiap endpoint butuh API key. <button type="button" className="play-gate__inline" onClick={() => setGate(true)}>Masuk atau daftar</button> untuk membuat key gratis.
             </p>
           ) : null}
-          {missingUserKey ? <p className="play-hint">Secret key ini tidak disimpan di browser. Tempel key-nya di bawah.</p> : null}
+          {needsPaste ? <p className="play-hint">Secret key ini tidak disimpan di browser. Tempel key-nya di bawah.</p> : null}
         </div>
 
-        {(signedIn && (source === "manual" || missingUserKey)) ? (
+        {(signedIn && (source === "manual" || needsPaste)) ? (
           <div className="play-field">
             <label htmlFor="play-manual-key">Secret API key</label>
             <input
@@ -334,16 +260,6 @@ export function EndpointPlayground({
             </button>
           ) : null}
         </div>
-      </div>
-
-      <div style={{ marginTop: 18 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <span className="play-hint">cURL</span>
-          <button type="button" className="docs-card__copy" onClick={() => void navigator.clipboard?.writeText(curl)}>
-            Salin
-          </button>
-        </div>
-        <pre className="docs-code">{curl}</pre>
       </div>
 
       {result ? (

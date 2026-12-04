@@ -150,3 +150,13 @@
 .play-gate__actions a { text-decoration: none; }
 .play-gate__close { margin-top: 14px; padding: 0; border: 0; background: none; color: var(--color-muted); font: 500 12px var(--font-body); text-decoration: underline; cursor: pointer; }
 .play-gate__inline { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* The request path and live cURL share the Playground's selected key and inputs. */
+.docs-request { margin-top: 24px; min-width: 0; }
+.docs-request__path { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding-bottom: 16px; border-bottom: 1px solid var(--color-rule); }
+.docs-request__path > code { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.docs-request__heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.docs-request__copy { min-height: 36px; padding: 6px 10px; flex-shrink: 0; }
+.docs-request .play-hint { margin-top: 10px; }
+.docs-request .docs-code { max-width: 100%; }
+.docs-detail > .docs-panel { min-width: 0; }

@@ -21,17 +21,16 @@ function CopyUrl({ path }: { path: string }) {
       onClick={async (event) => {
         event.preventDefault();
         event.stopPropagation();
-        const absolute = typeof window === "undefined" ? path : `${window.location.origin}${path}`;
         try {
-          await navigator.clipboard.writeText(absolute);
+          await navigator.clipboard.writeText(path);
           setCopied(true);
           setTimeout(() => setCopied(false), 1600);
         } catch {
-          window.prompt("Salin URL endpoint", absolute);
+          window.prompt("Salin path endpoint", path);
         }
       }}
     >
-      {copied ? "Tersalin" : "Copy URL"}
+      {copied ? "Tersalin" : "Salin path"}
     </button>
   );
 }
@@ -82,7 +81,7 @@ export function EndpointCatalog({
         </nav>
         <h1>Semua endpoint</h1>
         <p className="aomi-docs__lede">
-          {endpoints.length} endpoint REST API Aomi dalam satu daftar. Cari berdasarkan nama atau path, salin URL request,
+          {endpoints.length} endpoint REST API Aomi dalam satu daftar. Cari berdasarkan nama atau path, salin path request,
           atau buka dokumentasi tiap endpoint. Endpoint Free bisa dicoba langsung; endpoint Premium butuh Premium API Key.
         </p>
       </header>

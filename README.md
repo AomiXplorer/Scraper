@@ -427,3 +427,11 @@ checks remain in place; the rules do not disable protection on other hosts.
 
 Run `npm run test:verification` for strict server verification and signed-session checks,
 and `npm run test:docs` for page scope, HTML/RSC/prefetch gating and return-URL checks. Local integration tests must use isolated test keys/mocks and must never send a test secret to production.
+
+### Copyable endpoint requests
+
+Each REST reference shows a **Salin path** action and a complete **Salin cURL** example directly below it. The example uses the current site's origin and stays in sync with Playground method, parameters, and selected API key. GET parameters are URL encoded; POST sends JSON. Shell arguments are quoted safely, including prompts containing apostrophes.
+
+For signed-in users, active keys belonging to their account are detected automatically. If the secret was created or regenerated in this browser session, it is inserted into the Authorization header. Older secrets cannot be recovered from server hashes: paste the secret in Playground once to populate the example. Guests and unavailable secrets use the explicit `YOUR_API_KEY` placeholder. Secrets are never placed in request URLs.
+
+Validate the generated commands without calling a provider: `npm run test:request-example`.

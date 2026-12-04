@@ -22,7 +22,8 @@
     "test:ai": "node --conditions react-server --import tsx scripts/test-kryzen-ai.mjs",
     "test:billing": "node --conditions react-server --import tsx scripts/test-billing.mjs",
     "test:keys": "node --conditions react-server --import tsx scripts/test-keys.mjs",
-    "test:docs": "node --conditions react-server --import tsx scripts/test-docs-access.mjs"
+    "test:docs": "node --conditions react-server --import tsx scripts/test-docs-access.mjs",
+    "test:request-example": "node --import tsx scripts/test-request-example.mjs"
   },
   "dependencies": {
     "@coflyn/scrapr": "^1.4.1",
