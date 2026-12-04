@@ -33,7 +33,7 @@ export default async function HomePage() {
               <p>Jelajahi scraper, akses REST API, dan bangun idemu bersama Aomi.</p>
               <div className="aomi-hero__actions">
                 <Link href="/docs" className="key key--primary">Explore API Docs</Link>
-                <a href="#request" className="key key--ghost">Try API Request</a>
+                <Link href="/scraper" className="key key--ghost">Scraper</Link>
               </div>
             </div>
             <figure className="aomi-art">
