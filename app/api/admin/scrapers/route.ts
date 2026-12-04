@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
+import { assertSameOrigin } from "@/lib/accounts/guard";
 import { db, dbEnabled } from "@/lib/db";
 import { storageEnabled, uploadScraperSource } from "@/lib/storage";
 import { loadModuleFromSource } from "@/lib/scraper/sandbox";
@@ -20,6 +21,7 @@ function fail(error: unknown): Response {
 
 export async function POST(request: Request): Promise<Response> {
   try {
+    assertSameOrigin(request);
     await requireAdmin();
 
     if (!dbEnabled || !storageEnabled) {

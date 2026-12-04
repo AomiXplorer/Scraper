@@ -2,6 +2,10 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { db, dbEnabled } from "@/lib/db";
 import { ApiError } from "@/lib/scraper/errors";
+import { apiKeys, hashSecret } from "@/lib/accounts/store";
+import { currentSession } from "@/lib/accounts/session";
+import { clientIp as resolveClientIp } from "@/lib/accounts/guard";
+import { DEFAULT_KEY_RATE_LIMIT, type KeyType } from "@/lib/accounts/types";
 
 export const ADMIN_COOKIE = "scraper_admin";
 const SESSION_SECONDS = 12 * 60 * 60;
@@ -54,20 +58,37 @@ export function checkAdminCredentials(username: string, password: string): boole
   return usernameMatches && passwordMatches;
 }
 
-export async function isAdmin(): Promise<boolean> {
+/** Env-password session (the original admin login). */
+export async function hasEnvAdminSession(): Promise<boolean> {
   const store = await cookies();
   return verifySessionValue(store.get(ADMIN_COOKIE)?.value);
 }
 
+/**
+ * Admin access = env-password session OR a signed-in user whose role is admin.
+ * Both paths end here so every admin route shares one gate.
+ */
+export async function isAdmin(): Promise<boolean> {
+  if (await hasEnvAdminSession()) return true;
+  const active = await currentSession();
+  return active?.user.role === "admin" && active.user.status === "active";
+}
+
 export async function requireAdmin(): Promise<void> {
-  if (!adminConfigured()) {
+  if (await isAdmin()) return;
+  if (!adminConfigured() && !process.env.ADMIN_SESSION_SECRET) {
     throw new ApiError("FORBIDDEN", "Admin access is not configured on this deployment", {
       hint: "Set ADMIN_PASSWORD and ADMIN_SESSION_SECRET in the environment.",
     });
   }
-  if (!(await isAdmin())) {
-    throw new ApiError("UNAUTHORIZED", "Admin session required");
-  }
+  throw new ApiError("UNAUTHORIZED", "Admin session required");
+}
+
+/** Who performed an admin action, for the audit log. */
+export async function adminActor(): Promise<string> {
+  if (await hasEnvAdminSession()) return `env:${(process.env.ADMIN_USERNAME || "admin").toLowerCase()}`;
+  const active = await currentSession();
+  return active ? `user:${active.user.id}` : "unknown";
 }
 
 export function hashKey(value: string): string {
@@ -86,9 +107,7 @@ export function hashIp(ip: string): string {
 }
 
 export function clientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-  return request.headers.get("x-real-ip") ?? "0.0.0.0";
+  return resolveClientIp(request);
 }
 
 export interface AuthContext {
@@ -96,10 +115,17 @@ export interface AuthContext {
   keyPrefix: string | null;
   keyId: string | null;
   rateLimit: number;
+  keyType: KeyType | null;
+  userId: string | null;
 }
 
 const ANON_LIMIT = Number(process.env.ANON_RATE_LIMIT ?? 40);
 
+/**
+ * Key authentication for the legacy scraper routes. The REST API uses the
+ * central authorizeApiRequest() so quota, expiry, whitelist and endpoint access
+ * are enforced in one place; this keeps scraper endpoints on the same key store.
+ */
 export async function authenticate(request: Request): Promise<AuthContext> {
   const header = request.headers.get("x-api-key") ?? "";
   const authorization = request.headers.get("authorization") ?? "";
@@ -111,23 +137,33 @@ export async function authenticate(request: Request): Promise<AuthContext> {
         hint: "Send it in the x-api-key header. Ask the platform owner for a key.",
       });
     }
-    return { authenticated: false, keyPrefix: null, keyId: null, rateLimit: ANON_LIMIT };
+    return { authenticated: false, keyPrefix: null, keyId: null, rateLimit: ANON_LIMIT, keyType: null, userId: null };
   }
 
-  const hash = hashKey(token);
+  const hash = hashSecret(token);
 
   if (dbEnabled) {
     try {
-      const row = await db.keys.byHash(hash);
-      if (row) {
+      const record = await apiKeys.byHash(hash);
+      if (record && record.status === "active") {
+        const expires = record.expires_at ? Date.parse(record.expires_at) : null;
+        if (expires !== null && Number.isFinite(expires) && expires <= Date.now()) {
+          throw new ApiError("UNAUTHORIZED", "This API key has expired", { hint: "Ask the platform owner for a new key." });
+        }
         return {
           authenticated: true,
-          keyPrefix: row.prefix,
-          keyId: row.id,
-          rateLimit: row.rate_limit || 240,
+          keyPrefix: record.prefix,
+          keyId: record.id,
+          rateLimit: record.rate_limit || DEFAULT_KEY_RATE_LIMIT,
+          keyType: record.type,
+          userId: record.user_id,
         };
       }
+      if (record) {
+        throw new ApiError("UNAUTHORIZED", "This API key was revoked", { hint: "Ask the platform owner for a new key." });
+      }
     } catch (error) {
+      if (error instanceof ApiError) throw error;
       console.error("auth: key lookup failed", error);
     }
   }
@@ -140,7 +176,14 @@ export async function authenticate(request: Request): Promise<AuthContext> {
 
   for (const [name, value] of fallback) {
     if (value && hashKey(value) === hash) {
-      return { authenticated: true, keyPrefix: (name || "env").slice(0, 14), keyId: null, rateLimit: 600 };
+      return {
+        authenticated: true,
+        keyPrefix: (name || "env").slice(0, 14),
+        keyId: null,
+        rateLimit: 600,
+        keyType: "premium",
+        userId: null,
+      };
     }
   }
 
@@ -148,3 +191,5 @@ export async function authenticate(request: Request): Promise<AuthContext> {
     hint: "Check the key, or ask the platform owner to issue a new one.",
   });
 }
+
+export { db };

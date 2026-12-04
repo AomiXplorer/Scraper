@@ -1,39 +1,70 @@
-import { generateApiKey, requireAdmin } from "@/lib/auth";
-import { db, dbEnabled } from "@/lib/db";
-import { ApiError } from "@/lib/scraper/errors";
+import { adminActor, requireAdmin } from "@/lib/auth";
+import { apiKeys, recordAudit, users } from "@/lib/accounts/store";
+import { errorResponse, jsonResponse, readJsonBody, RequestError, requireString, assertSameOrigin } from "@/lib/accounts/guard";
+import { EXPIRY_CHOICES, viewKey, type KeyType } from "@/lib/accounts/types";
+import { resolveExpiry } from "@/lib/accounts/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function fail(error: unknown): Response {
-  if (error instanceof ApiError) {
-    return Response.json({ ok: false, error: error.message }, { status: error.status });
+export async function GET(): Promise<Response> {
+  try {
+    await requireAdmin();
+    const [keys, userRows] = await Promise.all([apiKeys.listAll(), users.list()]);
+    const byId = new Map(userRows.map((user) => [user.id, user]));
+    return jsonResponse({
+      ok: true,
+      keys: keys.map((record) => ({
+        ...viewKey(record),
+        owner_username: record.user_id ? byId.get(record.user_id)?.username ?? null : "owner (legacy)",
+        owner_email: record.user_id ? byId.get(record.user_id)?.email ?? null : null,
+      })),
+      expiry_choices: EXPIRY_CHOICES,
+    });
+  } catch (error) {
+    return errorResponse(error);
   }
-  return Response.json({ ok: false, error: (error as Error).message }, { status: 400 });
 }
 
 export async function POST(request: Request): Promise<Response> {
   try {
+    assertSameOrigin(request);
     await requireAdmin();
-    if (!dbEnabled) throw new ApiError("BAD_REQUEST", "The database is not configured");
+    const actor = await adminActor();
+    const body = await readJsonBody(request);
 
-    const body = (await request.json()) as { name?: string; rateLimit?: number };
-    const name = (body.name ?? "").trim().slice(0, 60);
-    if (!name) throw new ApiError("VALIDATION_ERROR", "Give the key a name you will recognise");
-    const rateLimit = Math.min(Math.max(Number(body.rateLimit) || 240, 10), 6000);
+    const name = requireString(body.name, "Nama API key", 60);
+    const type: KeyType = body.type === "premium" ? "premium" : body.type === "free" ? "free" : "free";
+    const rawUser = typeof body.userId === "string" ? body.userId.trim() : "";
+    const userId = rawUser && rawUser !== "owner" ? rawUser : null;
 
-    const generated = generateApiKey();
-    const row = await db.keys.create({
+    if (userId) {
+      const user = await users.findById(userId);
+      if (!user) throw new RequestError(404, "NOT_FOUND", "User tujuan tidak ditemukan.");
+      if (user.status !== "active") throw new RequestError(400, "ACCOUNT_DISABLED", "User tujuan sedang dinonaktifkan.");
+    }
+
+    const expires_at = resolveExpiry(body.expiresIn, body.expiresAt);
+    const { record, secret } = await apiKeys.create({
+      userId,
       name,
-      key_hash: generated.hash,
-      prefix: generated.prefix,
-      rate_limit: rateLimit,
+      type,
+      expires_at,
+      rate_limit: Number(body.rateLimit) || undefined,
+      created_by: actor,
     });
 
-    await db.audit("key.create", { id: row.id, name, rateLimit }).catch(() => undefined);
+    await recordAudit(type === "premium" ? "key.create_premium" : "key.create", {
+      key_id: record.id,
+      user_id: userId,
+      name,
+      type,
+      expires_at,
+      actor,
+    });
 
-    return Response.json({ ok: true, key: generated.key, row });
+    return jsonResponse({ ok: true, key: secret, record: viewKey(record) }, 201);
   } catch (error) {
-    return fail(error);
+    return errorResponse(error);
   }
 }

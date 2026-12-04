@@ -6,35 +6,68 @@ import { assertSafeUrl } from "@/lib/rest-api/security/url-guard";
 import { assertPublicHost } from "@/lib/net/guard";
 import { withRestRequest } from "@/lib/rest-api/network";
 import { jsonErr, jsonOk } from "@/lib/rest-api/response";
-import { authenticate, clientIp, hashIp } from "@/lib/auth";
+import { clientIp, hashIp } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { db, dbEnabled } from "@/lib/db";
 import { ApiError } from "@/lib/scraper/errors";
+import { ApiAccessError, authorizeApiRequest, quotaHeaders, recordGrantUsage } from "@/lib/accounts/access";
+import type { AccessGrant } from "@/lib/accounts/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type, x-api-key, authorization", "access-control-max-age": "86400" };
-function cors<T extends Response>(response: T): T { for (const [key, value] of Object.entries(CORS)) response.headers.set(key, value); response.headers.set("x-content-type-options", "nosniff"); if (!response.headers.has("cache-control")) response.headers.set("cache-control", "no-store"); return response; }
 const URLISH = /^(url|link|.*_?url.*|image.*|avatar.*|background.*|.*photo.*|guildicon)$/i;
 type Context = { params: Promise<{ path: string[] }> };
+
+function cors<T extends Response>(response: T, extra: Record<string, string> = {}): T {
+  for (const [key, value] of Object.entries(CORS)) response.headers.set(key, value);
+  for (const [key, value] of Object.entries(extra)) response.headers.set(key, value);
+  response.headers.set("x-content-type-options", "nosniff");
+  if (!response.headers.has("cache-control")) response.headers.set("cache-control", "no-store");
+  return response;
+}
 
 async function handle(request: Request, context: Context): Promise<Response> {
   const started = Date.now(), { path } = await context.params;
   const label = `/api/v1/${path.join("/")}`;
   const endpoint = findEndpoint(path);
+  const ip = clientIp(request);
   let status = 500;
   let rate: { limit: number; remaining: number } | undefined;
-  const reply = <T extends Response>(response: T): T => {
-    if (rate) { response.headers.set("x-ratelimit-limit", String(rate.limit)); response.headers.set("x-ratelimit-remaining", String(rate.remaining)); }
-    return cors(response);
-  };
+  let grant: AccessGrant | null = null;
+
+  const extraHeaders = (): Record<string, string> => ({
+    ...(rate ? { "x-ratelimit-limit": String(rate.limit), "x-ratelimit-remaining": String(rate.remaining) } : {}),
+    ...(grant ? quotaHeaders(grant.quota) : {}),
+  });
+  const reply = <T extends Response>(response: T): T => cors(response, extraHeaders());
+
   try {
-    const auth = await authenticate(request);
-    const limit = await rateLimit(`req:${auth.keyPrefix ?? clientIp(request)}`, auth.rateLimit);
+    if (!endpoint) {
+      status = 404;
+      return reply(jsonErr(404, "ENDPOINT_NOT_FOUND", "Endpoint tidak ditemukan."));
+    }
+
+    try {
+      grant = await authorizeApiRequest(request, endpoint.id);
+    } catch (error) {
+      if (error instanceof ApiAccessError) {
+        status = error.status;
+        return cors(jsonErr(status, error.code, error.message, error.details), error.headers ?? {});
+      }
+      throw error;
+    }
+
+    const limit = await rateLimit(`req:${grant.keyPrefix ?? ip}`, grant.rateLimit);
     rate = limit;
-    if (!limit.allowed) { status = 429; const response = jsonErr(429, "RATE_LIMITED", "Terlalu banyak request. Coba lagi sebentar."); response.headers.set("retry-after", "60"); return reply(response); }
-    if (!endpoint) { status = 404; return reply(jsonErr(404, "ENDPOINT_NOT_FOUND", "Endpoint tidak ditemukan.")); }
+    if (!limit.allowed) {
+      status = 429;
+      const response = jsonErr(429, "RATE_LIMITED", "Terlalu banyak request. Coba lagi sebentar.");
+      response.headers.set("retry-after", "60");
+      return reply(response);
+    }
+
     let search: URLSearchParams;
     if (request.method === "POST") {
       const raw = await request.text();
@@ -56,7 +89,7 @@ async function handle(request: Request, context: Context): Promise<Response> {
       if (URLISH.test(key) && (/^(url|link)$/i.test(key) || /^[a-z][a-z0-9+.-]*:/i.test(value))) {
         const check = assertSafeUrl(value);
         if (!check.ok) { status = 400; return reply(jsonErr(400, "URL_REJECTED", check.reason)); }
-        try { await assertPublicHost(new URL(value).hostname); } catch { status = 400; return reply(jsonErr(400, "URL_REJECTED", "URL menuju host yang tidak dapat diakses secara publik.")); }
+        try { await assertPublicHost(new URL(value).hostname); } catch { status = 400; return reply(jsonErr(400, "URL_REJECTED", "URL menuju host yang tidak dapat diakses publik.")); }
       }
     }
     const controller = new AbortController();
@@ -85,7 +118,23 @@ async function handle(request: Request, context: Context): Promise<Response> {
     const failure = error instanceof ApiError ? error : new ApiError("SOURCE_ERROR", "Layanan sumber gagal memproses request.");
     status = failure.status; return reply(jsonErr(status, failure.code, failure.message));
   } finally {
-    if (dbEnabled) after(() => db.logs.request({ source: "rest-api", version: "v1", endpoint: endpoint?.id ?? path.join("/"), status, took_ms: Date.now() - started, cached: false, key_prefix: null, ip_hash: hashIp(clientIp(request)), user_agent: request.headers.get("user-agent")?.slice(0,200) ?? null }).catch(() => undefined));
+    if (dbEnabled) {
+      const usedGrant = grant as AccessGrant | null;
+      after(async () => {
+        if (usedGrant) await recordGrantUsage(usedGrant, ip);
+        await db.logs.request({
+          source: "rest-api",
+          version: "v1",
+          endpoint: endpoint?.id ?? path.join("/"),
+          status,
+          took_ms: Date.now() - started,
+          cached: false,
+          key_prefix: usedGrant?.keyPrefix ?? null,
+          ip_hash: hashIp(ip),
+          user_agent: request.headers.get("user-agent")?.slice(0, 200) ?? null,
+        }).catch(() => undefined);
+      });
+    }
   }
 }
 export const GET = handle;

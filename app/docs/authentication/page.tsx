@@ -8,70 +8,82 @@ export default function AuthenticationPage() {
     <article className="prose">
       <h1 style={{ fontSize: "var(--text-display-s)" }}>Authentication</h1>
       <p className="lede" style={{ marginTop: "var(--space-md)" }}>
-        Reads are open by default and rate limited by address. A key raises the ceiling and identifies
-        your traffic in the logs.
+        Setiap request ke REST API lewat satu jalur otorisasi. Hak akses melekat pada API key, kuota harian
+        melekat pada akun.
       </p>
 
-      <h2>Sending a key</h2>
+      <h2>Mengirim key</h2>
       <p>
-        The key goes in <code>x-api-key</code>. An <code>Authorization: Bearer</code> header is accepted
-        as well, for clients that only expose that field.
+        Kirim key di header <code>Authorization: Bearer</code>. Header <code>x-api-key</code> tetap diterima
+        untuk kompatibilitas dengan bot lama. Key tidak pernah ditaruh di URL, log, atau pesan error.
       </p>
       <pre className="code-block">{`curl https://vierraapi.my.id/api/v1/s/youtube?query=anime \\
-  -H "x-api-key: sk_scr_xxxxxxxxxxxxxxxxxxxxxxxx"`}</pre>
+  -H "Authorization: Bearer aomi_sk_xxxxxxxxxxxxxxxxxxxxxxxx"`}</pre>
 
-      <h2>Getting a key</h2>
+      <h2>Mendapatkan key</h2>
       <p>
-        Keys are issued from the admin dashboard. Each one has a name, a prefix you can recognise in
-        logs, its own per minute limit, and an on or off switch. The full key is shown once, when it is
-        created; only its hash is stored.
+        Daftar di <Link href="/register">/register</Link>, lalu buat key di{" "}
+        <Link href="/dashboard">dashboard</Link>. Key yang dibuat sendiri selalu bertipe <strong>Free</strong>.
+        Secret ditampilkan satu kali; server hanya menyimpan hash-nya.
       </p>
       <p>
-        If the deployment sets <code>REQUIRE_API_KEY=true</code>, every request without a valid key is
-        answered with <code>401 UNAUTHORIZED</code>.
+        <strong>Premium API Key</strong> hanya diterbitkan admin dari panel admin, dengan masa berlaku
+        (1/7/30/90/180/365 hari, tanggal khusus, atau lifetime). User tidak punya cara mengubah tipe,
+        expiration, atau akses Premium miliknya sendiri.
       </p>
 
-      <h2>Rate limits</h2>
+      <h2>Tiga hal yang berbeda</h2>
       <table className="table">
         <thead>
           <tr>
-            <th>Caller</th>
-            <th>Default limit</th>
-            <th>Headers</th>
+            <th>Konsep</th>
+            <th>Melekat pada</th>
+            <th>Default</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td>No key</td>
-            <td>40 requests per minute per address</td>
-            <td rowSpan={2}>
-              <code>x-ratelimit-limit</code>, <code>x-ratelimit-remaining</code>
-            </td>
+            <td>Akses Free / Premium</td>
+            <td>API key</td>
+            <td>Key baru selalu Free</td>
           </tr>
           <tr>
-            <td>Key</td>
-            <td>240 requests per minute, set per key</td>
+            <td>Kuota harian</td>
+            <td>Akun (semua key digabung)</td>
+            <td>100 request per hari, reset 00:00 UTC</td>
+          </tr>
+          <tr>
+            <td>Rate limit per menit</td>
+            <td>API key atau alamat IP</td>
+            <td>240/menit per key, 40/menit tanpa key</td>
           </tr>
         </tbody>
       </table>
       <p>
-        A request over the limit returns <code>429 RATE_LIMITED</code> with the window reset time in the
-        hint. Counters live in the function instance, so a burst spread across several instances can
-        briefly exceed the nominal number.
+        Premium tidak berarti unlimited. Kalau satu akun punya key Premium dan key Free, request dengan key
+        Free tetap diperlakukan sebagai Free.
       </p>
 
-      <h2>Handling a rejection</h2>
-      <pre className="code-block">{`const response = await fetch(url, { headers: { "x-api-key": key } });
-if (response.status === 401) {
-  // the key is wrong or revoked: stop retrying
-}
-if (response.status === 429) {
-  // back off until the reset time in the hint
-}`}</pre>
+      <h2>Kalau key bermasalah</h2>
+      <ul>
+        <li><code>401 INVALID_API_KEY</code> atau <code>API_KEY_REVOKED</code>: key salah atau sudah dicabut.</li>
+        <li><code>410 API_KEY_EXPIRED</code>: minta admin memperpanjang atau buat key baru.</li>
+        <li><code>403 PREMIUM_REQUIRED</code>: endpoint Premium, key Free.</li>
+        <li><code>403 IP_NOT_ALLOWED</code>: whitelist aktif dan IP ini tidak terdaftar.</li>
+        <li><code>429 DAILY_QUOTA_EXCEEDED</code>: kuota harian habis, body memuat waktu reset.</li>
+      </ul>
 
+      <h2>Header kuota</h2>
       <p>
-        See <Link href="/docs/errors">Errors</Link> for the full list, or{" "}
-        <Link href="/playground">try a request</Link> without a key.
+        Setiap respons dari key yang terikat akun membawa <code>x-quota-limit</code>,{" "}
+        <code>x-quota-used</code>, <code>x-quota-remaining</code>, dan <code>x-quota-reset</code>. Nilai
+        <code>unlimited</code> berarti admin memberi kuota tanpa batas.
+      </p>
+
+      <h2>Tanpa key</h2>
+      <p>
+        Endpoint Free masih bisa dicoba tanpa key dengan rate limit per alamat IP, kecuali deployment
+        menyalakan <code>REQUIRE_API_KEY=true</code>. Endpoint Premium selalu menolak request tanpa key.
       </p>
     </article>
   );

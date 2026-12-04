@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
+import { assertSameOrigin } from "@/lib/accounts/guard";
 import { db, dbEnabled } from "@/lib/db";
 import { clearRunCache } from "@/lib/runner";
 import { clearModuleCache } from "@/lib/registry";
@@ -15,6 +16,7 @@ function fail(error: unknown): Response {
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
   try {
+    assertSameOrigin(request);
     await requireAdmin();
     if (!dbEnabled) throw new ApiError("BAD_REQUEST", "The database is not configured");
 
@@ -37,8 +39,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   }
 }
 
-export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
+export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> {
   try {
+    assertSameOrigin(request);
     await requireAdmin();
     if (!dbEnabled) throw new ApiError("BAD_REQUEST", "The database is not configured");
 

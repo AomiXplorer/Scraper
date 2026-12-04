@@ -13,6 +13,25 @@ GET https://vierraapi.my.id/anilist/v1/search?q=naruto
 GET https://vierraapi.my.id/mangadex/v1/latest?limit=6
 ```
 
+## Accounts, API keys and premium access
+
+The platform has real accounts, not just an admin password:
+
+- Register and sign in at `/register` and `/login` (bcrypt, signed HttpOnly session, Redis-backed so it can be revoked).
+- `/dashboard` shows the account, the daily quota, every API key and the IP whitelist.
+- A user can only mint **Free** keys. **Premium** keys are issued by an admin from `/admin`, per key,
+  with an expiration (1/7/30/90/180/365 days, a custom date, or lifetime).
+- Access is decided by the key, never by the account: a Free key stays Free even when the same
+  account owns a Premium key.
+- Default quota is 100 requests per account per day, reset at 00:00 UTC, counted atomically in
+  Redis. Admins can raise it to 500/1.000/5.000, a custom value, or unlimited.
+- Endpoint access (`free`, `premium`, `limited`, `disabled`) is stored in Redis and edited from
+  the admin panel, so no code change is needed to move an endpoint behind Premium.
+- Every request goes through one authorization path: `lib/accounts/access.ts`.
+
+Error contract for access: `401 INVALID_API_KEY`, `403 PREMIUM_REQUIRED` / `IP_NOT_ALLOWED` /
+`ACCOUNT_DISABLED`, `410 API_KEY_EXPIRED`, `429 DAILY_QUOTA_EXCEEDED`, `503 ENDPOINT_DISABLED`.
+
 ## What it actually does
 
 1. A scraper is one `.mjs` file that exports `meta`, `endpoints` and `handlers`.
@@ -42,7 +61,8 @@ documentation.
 app/
   [source]/[version]/[[...endpoint]]/route.ts   dynamic public API (GET, OPTIONS)
   api/index/route.ts                            registry index as JSON
-  api/admin/*                                   admin session, scrapers, keys, state
+  api/admin/*                                   admin session, scrapers, keys, users, endpoints, audit
+  api/auth/*, api/account/*                     register, login, session, own keys, whitelist
   docs/, playground/, admin/                    UI
 lib/
   registry.ts        merge repo manifest + database rows into one catalogue
@@ -50,6 +70,7 @@ lib/
   scraper/sandbox.ts ESM → runnable source, vm context, guarded globals
   net/guard.ts       SSRF-safe fetch (public hosts only, 6 MB cap, 3 redirects)
   auth.ts            admin session cookie, API key lookup, hashing
+  accounts/          users, sessions, keys, quota, whitelist, endpoint rules, audit
   db.ts              Redis-backed store: scrapers, keys, logs, counters
   redis.ts           Upstash REST client (serverless safe, no TCP)
   rate-limit.ts      per key or per address, per minute

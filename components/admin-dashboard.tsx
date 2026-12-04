@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DeleteScraperDialog } from "./delete-scraper-dialog";
+import { AuditPanel, EndpointsPanel, KeysPanel, PlatformOverview, UsersPanel } from "./admin/platform-panels";
 
 interface ScraperItem {
   id?: string;
@@ -22,6 +23,11 @@ interface KeyRow {
   active: boolean;
   created_at: string;
   last_used_at: string | null;
+  type?: "free" | "premium";
+  status?: "active" | "revoked";
+  expires_at?: string | null;
+  derived_status?: "active" | "revoked" | "expired";
+  masked?: string;
 }
 
 interface RequestRow {
@@ -53,9 +59,20 @@ interface State {
   requests: RequestRow[];
   errors: ErrorRow[];
   stats: { requests24h: number; errors24h: number; avgMs: number; bySource: { source: string; count: number }[] };
+  platform?: {
+    users: number;
+    activeUsers: number;
+    keys: number;
+    freeKeys: number;
+    premiumKeys: number;
+    expiredKeys: number;
+    revokedKeys: number;
+    requestsToday: number;
+    topEndpoints: { endpoint: string; count: number }[];
+  } | null;
 }
 
-type Tab = "overview" | "scrapers" | "keys" | "requests" | "errors";
+type Tab = "overview" | "users" | "keys" | "premium" | "endpoints" | "scrapers" | "requests" | "errors" | "audit";
 
 export function AdminDashboard() {
   const [deleteTarget, setDeleteTarget] = useState<ScraperItem | null>(null);
@@ -63,7 +80,6 @@ export function AdminDashboard() {
   const [tab, setTab] = useState<Tab>("overview");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [issued, setIssued] = useState<string | null>(null);
   const [uploadPreview, setUploadPreview] = useState<{ meta: { slug: string; version: string }; format: string; endpoints: { id: string; path: string }[] } | null>(null);
   const [validatingUpload, setValidatingUpload] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -87,20 +103,6 @@ export function AdminDashboard() {
     void load();
   }, [load]);
 
-  async function act(path: string, init: RequestInit, successText: string) {
-    setError(null);
-    setMessage(null);
-    const response = await fetch(path, { ...init, headers: { "content-type": "application/json", ...(init.headers ?? {}) } });
-    const body = (await response.json()) as { ok: boolean; error?: string };
-    if (!body.ok) {
-      setError(body.error ?? "That did not work");
-      return null;
-    }
-    setMessage(successText);
-    await load();
-    return body;
-  }
-
   if (!state) {
     return <p className="small">{error ?? "Loading the dashboard…"}</p>;
   }
@@ -108,7 +110,7 @@ export function AdminDashboard() {
   return (
     <div>
       <div className="tabs" role="tablist">
-        {(["overview", "scrapers", "keys", "requests", "errors"] as Tab[]).map((item) => (
+        {(["overview", "users", "keys", "premium", "endpoints", "scrapers", "requests", "errors", "audit"] as Tab[]).map((item) => (
           <button
             key={item}
             role="tab"
@@ -146,7 +148,8 @@ export function AdminDashboard() {
       {state.restApi ? <div className="notice" style={{ marginBlock: "var(--space-lg)" }}><p>REST API: {state.restApi.endpoints} endpoint dalam {state.restApi.categories} kategori.</p>{state.restApi.pending ? <p className="small">{state.restApi.pending} fitur Sanka menunggu pengaturan <code>SANKA_API_KEY</code> di Vercel.</p> : null}</div> : null}
       {tab === "overview" ? (
         <div>
-          <div className="admin-grid">
+          {state.platform ? <PlatformOverview platform={state.platform} /> : null}
+          <div className="admin-grid" style={{ marginTop: "var(--space-2xl)" }}>
             <div className="tile">
               <p className="label">Requests, 24 h</p>
               <p className="figure">{state.stats.requests24h}</p>
@@ -332,88 +335,11 @@ export function AdminDashboard() {
         </div>
       ) : null}
 
-      {tab === "keys" ? (
-        <div>
-          {issued ? (
-            <div className="notice" style={{ marginBottom: "var(--space-md)" }}>
-              New key, shown once: <code>{issued}</code>
-            </div>
-          ) : null}
-          <form
-            className="panel"
-            style={{ display: "flex", gap: "var(--space-md)", alignItems: "flex-end", flexWrap: "wrap" }}
-            onSubmit={async (event) => {
-              event.preventDefault();
-              const form = new FormData(event.currentTarget);
-              const result = (await act(
-                "/api/admin/keys",
-                {
-                  method: "POST",
-                  body: JSON.stringify({
-                    name: form.get("name"),
-                    rateLimit: Number(form.get("rateLimit")),
-                  }),
-                },
-                "Key created."
-              )) as { key?: string } | null;
-              if (result?.key) setIssued(result.key);
-              (event.target as HTMLFormElement).reset();
-            }}
-          >
-            <div style={{ flex: "1 1 220px" }}>
-              <label className="field-label" htmlFor="key-name">
-                Name
-              </label>
-              <input id="key-name" name="name" className="input" placeholder="whatsapp-bot" required />
-            </div>
-            <div style={{ flex: "0 0 160px" }}>
-              <label className="field-label" htmlFor="key-rate">
-                Requests / minute
-              </label>
-              <input id="key-rate" name="rateLimit" className="input" type="number" defaultValue={240} min={10} max={6000} />
-            </div>
-            <button type="submit" className="key key--primary">
-              Create key
-            </button>
-          </form>
-
-          <table className="table" style={{ marginTop: "var(--space-lg)" }}>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Prefix</th>
-                <th>Limit</th>
-                <th>Last used</th>
-                <th>State</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {state.keys.map((key) => (
-                <tr key={key.id}>
-                  <td>{key.name}</td>
-                  <td className="mono">{key.prefix}…</td>
-                  <td>{key.rate_limit}/min</td>
-                  <td className="small">{key.last_used_at ? new Date(key.last_used_at).toLocaleString() : "never"}</td>
-                  <td>{key.active ? "active" : "revoked"}</td>
-                  <td>
-                    {key.active ? (
-                      <button
-                        type="button"
-                        className="copy"
-                        onClick={() => act(`/api/admin/keys/${key.id}`, { method: "DELETE" }, "Key revoked.")}
-                      >
-                        Revoke
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {state.keys.length === 0 ? <p className="small">No keys yet. Anonymous reads still work, rate limited by address.</p> : null}
-        </div>
-      ) : null}
+      {tab === "users" ? <UsersPanel /> : null}
+      {tab === "keys" ? <KeysPanel /> : null}
+      {tab === "premium" ? <KeysPanel premiumOnly /> : null}
+      {tab === "endpoints" ? <EndpointsPanel /> : null}
+      {tab === "audit" ? <AuditPanel /> : null}
 
       {tab === "requests" ? (
         <table className="table">

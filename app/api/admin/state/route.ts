@@ -5,6 +5,8 @@ import { db, dbEnabled } from "@/lib/db";
 import { storageEnabled } from "@/lib/storage";
 import { listScrapers } from "@/lib/registry";
 import { redisEnabled, redisHost } from "@/lib/redis";
+import { apiKeys, platformStats, recentAudit } from "@/lib/accounts/store";
+import { viewKey } from "@/lib/accounts/types";
 import { ApiError } from "@/lib/scraper/errors";
 
 export const runtime = "nodejs";
@@ -49,7 +51,7 @@ export async function GET(): Promise<Response> {
     if (dbEnabled) {
       try {
         [keys, requests, errors, daily] = await Promise.all([
-          db.keys.list(),
+          apiKeys.listAll(),
           db.logs.recentRequests(60),
           db.logs.recentErrors(30),
           db.stats.daily(2),
@@ -70,6 +72,10 @@ export async function GET(): Promise<Response> {
       }
     }
 
+    const keyViews = (keys as Awaited<ReturnType<typeof apiKeys.listAll>>).map((record) => viewKey(record));
+    const platform = await platformStats().catch(() => null);
+    const audit = await recentAudit(40).catch(() => []);
+
     const avgMs = requests.length
       ? Math.round(
           requests.reduce<number>((total, row) => total + ((row as { took_ms: number }).took_ms ?? 0), 0) /
@@ -89,7 +95,9 @@ export async function GET(): Promise<Response> {
       },
       dbError,
       scrapers,
-      keys,
+      keys: keyViews,
+      platform,
+      audit,
       requests,
       errors,
       stats: {

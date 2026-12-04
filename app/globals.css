@@ -1390,3 +1390,30 @@ samp {
 .screens__note h3 {
   margin-bottom: var(--space-sm);
 }
+
+/* Shared status badges (API access, keys, accounts) */
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; font: 600 10px/1.6 var(--font-outlier); letter-spacing: .06em; text-transform: uppercase; border: 1px solid transparent; white-space: nowrap; }
+.badge--method { background: var(--color-paper-3); color: var(--color-ink-2); border-color: var(--color-rule); }
+.badge--free { background: var(--anime-wash); color: var(--anime-accent-ink); }
+.badge--premium { background: color-mix(in oklab, var(--anime-rose) 55%, var(--color-paper)); color: var(--anime-rose-ink); }
+.badge--limited { background: color-mix(in oklab, var(--anime-cyan) 45%, var(--color-paper)); color: var(--anime-accent-ink); }
+.badge--disabled { background: var(--color-paper-3); color: var(--color-muted); }
+.badge--active { background: var(--anime-wash); color: var(--anime-accent-ink); }
+.badge--revoked { background: var(--anime-error-wash); color: var(--anime-error); }
+.badge--expired { background: var(--color-paper-3); color: var(--color-muted); }
+.badge--dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+
+/* Admin platform panels */
+.admin-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-block: 20px; }
+.admin-toolbar .input, .admin-toolbar .select { flex: 1 1 220px; min-width: 0; }
+.admin-generator { margin-top: 20px; padding: 20px; border: 1px solid var(--color-rule); border-radius: 12px; background: var(--color-paper-2); }
+.admin-generator > .label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 12px; }
+.admin-generator__grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 16px; }
+.admin-generator .field-label { display: block; font-size: 12px; color: var(--color-ink-2); margin-bottom: 6px; }
+.admin-generator .input, .admin-generator .select { width: 100%; }
+.admin-generator > .small { margin-top: 12px; }
+.admin-stack { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.admin-stack .copy { min-height: 32px; white-space: nowrap; }
+.admin-counts { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 20px; font: 500 13px var(--font-body); color: var(--color-ink-2); }
+.admin-counts > span { display: inline-flex; align-items: center; gap: 8px; }

@@ -16,12 +16,14 @@
     "test:upload": "node --import tsx scripts/test-scraper-upload.mjs",
     "test:admin": "node --import tsx scripts/test-admin-login.mjs",
     "test:rest": "node --conditions react-server --import tsx scripts/test-rest-api.mjs",
-    "test:verification": "node --conditions react-server --import tsx scripts/test-verification.mjs"
+    "test:verification": "node --conditions react-server --import tsx scripts/test-verification.mjs",
+    "test:accounts": "node scripts/test-accounts.mjs"
   },
   "dependencies": {
     "@coflyn/scrapr": "^1.4.1",
     "acorn": "^8.19.0",
     "axios": "^1.7.9",
+    "bcryptjs": "^3.0.3",
     "cheerio": "^1.0.0",
     "next": "16.5.0",
     "react": "19.3.1",

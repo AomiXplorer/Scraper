@@ -1,0 +1,18 @@
+/* Auth screens: same Aomi tokens, no second design system. */
+.auth-shell { min-height: 100dvh; display: grid; place-items: center; padding: 48px 20px 80px; background: radial-gradient(circle at 20% 0%, var(--anime-wash), transparent 55%), var(--color-paper); }
+.auth-wrap { width: 100%; max-width: 440px; }
+.auth-brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 24px; text-decoration: none; color: var(--color-ink); font: 600 24px var(--font-display); letter-spacing: -.03em; }
+.auth-brand span.mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--anime-mint); color: var(--anime-mint-dark); font: 700 20px var(--font-display); }
+.auth-brand span.dot { color: var(--anime-accent-ink); }
+.auth-card { display: grid; gap: 16px; padding: 28px; border: 1px solid var(--color-rule); border-radius: 16px; background: var(--color-paper-2); box-shadow: var(--shadow-card); }
+.auth-card__eyebrow { font: 600 11px var(--font-outlier); letter-spacing: .14em; text-transform: uppercase; color: var(--anime-accent-ink); }
+.auth-card h1 { font: 600 26px/1.2 var(--font-display); letter-spacing: -.03em; }
+.auth-card__lede { font: 400 14px/1.7 var(--font-body); color: var(--color-muted); }
+.auth-field { display: grid; gap: 6px; }
+.auth-field label { font: 500 12px var(--font-body); color: var(--color-ink-2); }
+.auth-field input { min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-rule); border-radius: 8px; background: var(--color-paper); color: var(--color-ink); font: 400 15px var(--font-body); }
+.auth-field input:focus { outline: none; border-color: var(--color-focus); box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-focus) 16%, transparent); }
+.auth-field small { font: 400 11px var(--font-body); color: var(--color-muted); }
+.auth-card__switch { font: 400 13px var(--font-body); color: var(--color-muted); text-align: center; }
+.auth-card__switch a { color: var(--anime-accent-ink); text-underline-offset: 3px; }
+.auth-card__note { font: 400 12px/1.65 var(--font-body); color: var(--color-muted); border-top: 1px solid var(--color-rule); padding-top: 14px; }

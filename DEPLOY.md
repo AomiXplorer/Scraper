@@ -43,7 +43,39 @@ Function limits: the API route declares `maxDuration = 30` and the runner aborts
    rules, and a managed challenge answers `403` to `axios` with no cookie jar.
 3. Vercel issues the certificate once the record resolves.
 
-## 4. After the first deploy
+## 4. Accounts, API keys and premium access
+
+Everything lives in the same Upstash database under the `scr:` prefix, so an existing deployment
+needs no migration:
+
+| Key | Contents |
+| --- | --- |
+| `scr:user:{id}` | account record (bcrypt hash, role, status, `quota_limit`) |
+| `scr:user:email:{email}`, `scr:user:name:{username}` | unique indexes to the user id |
+| `scr:session:{id}` | signed session record, 7 day TTL |
+| `scr:key:{id}`, `scr:key:hash:{sha256}` | API key metadata; only the hash is stored |
+| `scr:keys:user:{id}` | keys owned by one account |
+| `scr:usage:{userId}:{date}` | daily quota counter, expires after the UTC day |
+| `scr:usage:ep:{userId}:{endpointId}:{date}` | per-user daily counter for Limited endpoints |
+| `scr:whitelist:{id}`, `scr:whitelist:on:{id}` | allowed IPs and the on/off flag |
+| `scr:endpoint:configs` | hash of endpoint access overrides (default is Free) |
+| `scr:stats:endpoints:{date}` | endpoint popularity for the admin dashboard |
+
+Rules the backend enforces:
+
+- A user can only create Free keys. Premium is issued from `/admin` (tab Keys or Premium).
+- Premium is a property of the key: a Free key is treated as Free even when the same account
+  also owns a Premium key.
+- The default daily quota is 100 per account, reset at 00:00 UTC. Admins can set 100/500/1000/5000,
+  a custom number, or unlimited. Extra keys never add quota.
+- Expired keys answer `410 API_KEY_EXPIRED`, revoked keys `401`, a Free key on a Premium endpoint
+  `403 PREMIUM_REQUIRED`, and an exhausted quota `429 DAILY_QUOTA_EXCEEDED`.
+- Every admin change is appended to `scr:logs:audit`.
+
+Bootstrap an admin: either sign in at `/admin` with `ADMIN_PASSWORD`, or add an email to
+`ADMIN_EMAILS` and register it. Both paths pass the same `requireAdmin()` gate.
+
+## 5. After the first deploy
 
 ```bash
 BASE_URL=https://scraper.aznime.com node scripts/test-api.mjs
@@ -54,7 +86,7 @@ both bundled scrapers.
 
 Then sign in at `/admin`, confirm the registry, and issue a key for the bot.
 
-## 5. WhatsApp bot
+## 6. WhatsApp bot
 
 Separate project, separate host. It needs `axios` and the base URL, nothing else. See
 `/docs/integration/whatsapp`. The bot never runs scraper code and never holds the Redis token.

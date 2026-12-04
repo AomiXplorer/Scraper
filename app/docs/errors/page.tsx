@@ -15,6 +15,15 @@ const CODES: { code: string; status: string; when: string }[] = [
   { code: "SOURCE_TIMEOUT", status: "504", when: "The upstream did not answer inside the request budget." },
   { code: "SCRAPER_ERROR", status: "500", when: "The scraper handler threw, usually a selector that no longer matches." },
   { code: "INTERNAL", status: "500", when: "The platform itself failed before or after the scraper ran." },
+  { code: "INVALID_API_KEY", status: "401", when: "The key is unknown, malformed, or does not exist in the store." },
+  { code: "API_KEY_REVOKED", status: "401", when: "The key was revoked from the dashboard or the admin panel." },
+  { code: "API_KEY_EXPIRED", status: "410", when: "The key passed its expiration date. Ask an admin to extend it or issue a new one." },
+  { code: "PREMIUM_REQUIRED", status: "403", when: "The endpoint is Premium and the key is Free, expired, or revoked." },
+  { code: "IP_NOT_ALLOWED", status: "403", when: "The account has an IP whitelist enabled and this address is not on it." },
+  { code: "ACCOUNT_DISABLED", status: "403", when: "The account that owns the key was disabled by an admin." },
+  { code: "DAILY_QUOTA_EXCEEDED", status: "429", when: "The account used its daily quota. The body carries limit, used, remaining and reset time." },
+  { code: "ENDPOINT_LIMIT_EXCEEDED", status: "429", when: "A Limited endpoint reached its own daily cap for this account." },
+  { code: "ENDPOINT_DISABLED", status: "503", when: "An admin switched the endpoint off." },
 ];
 
 export default function ErrorsPage() {
