@@ -37,9 +37,13 @@ export function AccountDashboard({ initial }: { initial: MeResponse }) {
   const [issued, setIssued] = useState<{ name: string; secret: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [newKeyName, setNewKeyName] = useState("");
+  const [customKey, setCustomKey] = useState("");
   const [newIp, setNewIp] = useState("");
   const [vaultIds, setVaultIds] = useState<string[]>([]);
 
+  // Choosing the key body is reserved for Premium and admin accounts; the server enforces it too.
+  // Compared inline so this client component keeps importing types only, never server modules.
+  const canCustom = me.user?.role === "premium" || me.user?.role === "admin";
   const refreshVault = useCallback(() => setVaultIds(readVault().map((entry) => entry.id)), []);
   useEffect(() => {
     refreshVault();
@@ -79,13 +83,16 @@ export function AccountDashboard({ initial }: { initial: MeResponse }) {
       setError("Beri nama API key dulu.");
       return;
     }
-    const body = await call("/api/account/keys", { method: "POST", body: JSON.stringify({ name }) }, "API key dibuat. Secret hanya tampil sekali.");
+    const custom = canCustom ? customKey.trim() : "";
+    const payload = custom ? { name, customKey: custom } : { name };
+    const body = await call("/api/account/keys", { method: "POST", body: JSON.stringify(payload) }, custom ? "API key custom dibuat. Secret hanya tampil sekali." : "API key dibuat. Secret hanya tampil sekali.");
     if (body && typeof body.key === "string") {
       const record = body.record as KeyView;
       setIssued({ name: record.name, secret: body.key });
       saveVaultKey({ id: record.id, name: record.name, type: record.type, secret: body.key });
       refreshVault();
       setNewKeyName("");
+      setCustomKey("");
     }
   }
 
@@ -190,12 +197,26 @@ export function AccountDashboard({ initial }: { initial: MeResponse }) {
               maxLength={60}
             />
           </div>
+          {canCustom ? (
+            <div className="play-field">
+              <label htmlFor="new-key-custom">Key custom (opsional)</label>
+              <input
+                id="new-key-custom"
+                value={customKey}
+                onChange={(event) => setCustomKey(event.target.value)}
+                placeholder="aomix_botku"
+                maxLength={46}
+              />
+            </div>
+          ) : null}
           <button type="button" className="play-send" onClick={() => void createKey()} disabled={busy}>
             Create API Key
           </button>
         </div>
         <p className="play-hint">
-          Key yang kamu buat sendiri selalu bertipe Free. Premium hanya bisa diterbitkan admin, dan secret ditampilkan satu kali.
+          {canCustom
+            ? "Kosongkan kolom key custom untuk key acak. Key custom hanya untuk akun Premium dan admin: awalan aomix_ lalu 8 sampai 40 huruf kecil, angka, - atau _."
+            : "Key acak dibuat otomatis dengan awalan aomix_ (22 karakter). Key yang kamu buat sendiri selalu bertipe Free, dan secret ditampilkan satu kali. Key custom hanya untuk akun Premium dan admin."}
         </p>
 
         {issued ? (

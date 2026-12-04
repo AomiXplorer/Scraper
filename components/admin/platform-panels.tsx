@@ -320,6 +320,7 @@ export function KeysPanel({ premiumOnly = false }: { premiumOnly?: boolean }) {
               body: JSON.stringify({
                 userId: form.get("userId"),
                 name: form.get("name"),
+                customKey: form.get("customKey"),
                 type: form.get("type"),
                 expiresIn: form.get("expiresIn"),
                 expiresAt: form.get("expiresAt"),
@@ -347,6 +348,10 @@ export function KeysPanel({ premiumOnly = false }: { premiumOnly?: boolean }) {
             <input id="gen-name" name="name" className="input" placeholder="bot-whatsapp" required maxLength={60} />
           </div>
           <div>
+            <label className="field-label" htmlFor="gen-custom">Key custom (opsional)</label>
+            <input id="gen-custom" name="customKey" className="input" placeholder="aomix_botku" maxLength={46} />
+          </div>
+          <div>
             <label className="field-label" htmlFor="gen-type">Tipe akses</label>
             <select id="gen-type" name="type" className="select" defaultValue="premium">
               <option value="free">Free — endpoint Free saja</option>
@@ -371,7 +376,7 @@ export function KeysPanel({ premiumOnly = false }: { premiumOnly?: boolean }) {
           </div>
         </div>
         <button type="submit" className="key key--primary" disabled={busy}>Generate key</button>
-        <p className="small">Premium hanya terbit dari sini. User tidak punya jalur untuk mengubah tipe key sendiri.</p>
+        <p className="small">Premium hanya terbit dari sini. User tidak punya jalur untuk mengubah tipe key sendiri. Kosongkan key custom untuk secret acak aomix_; key custom juga bisa dibuat sendiri oleh akun Premium dan admin.</p>
       </form>
 
       <div className="admin-scraper-table">

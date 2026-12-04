@@ -18,13 +18,16 @@ export default function AuthenticationPage() {
         untuk kompatibilitas dengan bot lama. Key tidak pernah ditaruh di URL, log, atau pesan error.
       </p>
       <pre className="code-block">{`curl https://vierraapi.my.id/api/v1/s/youtube?query=anime \\
-  -H "Authorization: Bearer aomi_sk_xxxxxxxxxxxxxxxxxxxxxxxx"`}</pre>
+  -H "Authorization: Bearer aomix_xxxxxxxxxxxxxxxx"`}</pre>
 
       <h2>Mendapatkan key</h2>
       <p>
         Daftar di <Link href="/register">/register</Link>, lalu buat key di{" "}
-        <Link href="/dashboard">dashboard</Link>. Key yang dibuat sendiri selalu bertipe <strong>Free</strong>.
-        Secret ditampilkan satu kali; server hanya menyimpan hash-nya.
+        <Link href="/dashboard">dashboard</Link>. Setiap key berawalan <code>aomix_</code>. Akun gratis
+        mendapat key acak 22 karakter yang dibuat otomatis oleh server. Akun <strong>Premium</strong> dan
+        admin boleh memilih isi key-nya sendiri (8 sampai 40 huruf kecil, angka, <code>-</code> atau{" "}
+        <code>_</code>) selama belum dipakai akun lain. Key yang dibuat sendiri selalu bertipe{" "}
+        <strong>Free</strong>; secret ditampilkan satu kali dan server hanya menyimpan hash-nya.
       </p>
       <p>
         <strong>Premium API Key</strong> hanya diterbitkan admin dari panel admin, dengan masa berlaku

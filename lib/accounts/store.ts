@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
 import { activeEntitlement } from "@/lib/billing/entitlement";
+import { KEY_PREFIX, customKeyBody, randomKeyBody } from "@/lib/accounts/key-format";
+import { RequestError } from "@/lib/accounts/guard";
 import { peekPackage } from "@/lib/billing/quota";
 import { redis, redisEnabled, redisPipeline } from "@/lib/redis";
 import {
@@ -104,15 +106,31 @@ export function hashIpAddress(ip: string): string {
   return crypto.createHash("sha256").update(`${ip}:${salt}`).digest("hex").slice(0, 16);
 }
 
-const KEY_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
-
-/** aomi_sk_ + 40 random base62 characters, generated with the CSPRNG. */
+/** aomix_ + 16 random base36 characters: short, but still ~82 bits of entropy. */
 export function generateKeySecret(): { secret: string; hash: string; prefix: string } {
-  const bytes = crypto.randomBytes(40);
-  let body = "";
-  for (let index = 0; index < bytes.length; index += 1) body += KEY_ALPHABET[bytes[index] % KEY_ALPHABET.length];
-  const secret = `aomi_sk_${body}`;
+  const secret = `${KEY_PREFIX}${randomKeyBody()}`;
   return { secret, hash: hashSecret(secret), prefix: secret.slice(0, 12) };
+}
+
+/** A generated secret whose hash is not in use yet. Collisions are ~2^-82, so one attempt is the norm. */
+async function unusedGeneratedKey(): Promise<{ secret: string; hash: string; prefix: string }> {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const generated = generateKeySecret();
+    if (Number(await redis("EXISTS", keyHashKey(generated.hash))) === 0) return generated;
+  }
+  throw new RequestError(503, "KEY_GENERATION_FAILED", "Gagal membuat API key yang unik. Coba lagi.");
+}
+
+/** Custom bodies are chosen by the account, so the format and the hash are checked before writing. */
+async function customKeySecret(raw: string): Promise<{ secret: string; hash: string; prefix: string }> {
+  const checked = customKeyBody(raw);
+  if (!checked.ok) throw new RequestError(400, "KEY_FORMAT", checked.message);
+  const secret = `${KEY_PREFIX}${checked.body}`;
+  const hash = hashSecret(secret);
+  if (Number(await redis("EXISTS", keyHashKey(hash))) !== 0) {
+    throw new RequestError(409, "KEY_TAKEN", "Key itu sudah dipakai akun lain. Pilih yang berbeda.");
+  }
+  return { secret, hash, prefix: secret.slice(0, 12) };
 }
 
 export function newId(): string {
@@ -385,6 +403,8 @@ export interface CreateKeyInput {
   expires_at?: string | null;
   rate_limit?: number;
   created_by?: string | null;
+  /** Premium/admin accounts pick the body themselves; everyone else gets a generated one. */
+  customKey?: string | null;
 }
 
 export const apiKeys = {
@@ -424,7 +444,7 @@ export const apiKeys = {
 
   async create(input: CreateKeyInput): Promise<{ record: ApiKeyRecord; secret: string }> {
     assertStore();
-    const generated = generateKeySecret();
+    const generated = input.customKey?.trim() ? await customKeySecret(input.customKey) : await unusedGeneratedKey();
     const now = new Date().toISOString();
     const record: ApiKeyRecord = {
       id: newId(),
@@ -471,7 +491,7 @@ export const apiKeys = {
     assertStore();
     const existing = await apiKeys.byId(id);
     if (!existing) return null;
-    const generated = generateKeySecret();
+    const generated = await unusedGeneratedKey();
     const next: ApiKeyRecord = {
       ...existing,
       key_hash: generated.hash,

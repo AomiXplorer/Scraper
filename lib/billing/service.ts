@@ -9,6 +9,7 @@ import { billingConfigured, gatewayRequest } from "./gateway";
 import { normalizeInvoice, invoiceSnapshot, invoiceQr, invoiceExpiry, invoiceStatus } from "./invoice";
 import { encryptKey, decryptKey } from "./crypto";
 import { billingUser, orderById, orderKey, userKey, usageKey, parse, finishOrder, RELEASE_LOCK, SETTLE_ORDER } from "./store";
+import { generateKeySecret } from "@/lib/accounts/store";
 import type { BillingEntitlement, BillingOrder, PublicBillingOrder } from "./types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -104,7 +105,7 @@ redis.call('SET',KEYS[2],ARGV[1]); redis.call('SET',KEYS[1],ARGV[2]); return 1
 async function settleVerifiedOrder(order: BillingOrder): Promise<void> {
   const now = new Date().toISOString();
   const expires = order.days === null ? null : new Date(Date.now() + order.days * 86400000).toISOString();
-  const secret = `aomi_sk_${crypto.randomBytes(20).toString("hex")}`, keyId = crypto.randomUUID(), keyHash = hash(secret);
+  const secret = generateKeySecret().secret, keyId = crypto.randomUUID(), keyHash = hash(secret);
   const entitlement: BillingEntitlement = { order_id: order.id, plan_id: order.plan_id, key_id: keyId, starts_at: now, expires_at: expires, request_limit: order.request_limit, managed_role: true };
   const record = { id: keyId, user_id: order.user_id, name: `${order.plan_name} · pembayaran`, key_hash: keyHash, prefix: secret.slice(0, 12), type: "premium", status: "active", active: true, expires_at: expires, rate_limit: DEFAULT_KEY_RATE_LIMIT, created_at: now, updated_at: now, last_used_at: null, created_by: `payment:${order.id}` };
   const result = Number(await redis("EVAL", SETTLE_ORDER, 8,

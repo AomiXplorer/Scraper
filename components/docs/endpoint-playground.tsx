@@ -255,7 +255,7 @@ export function EndpointPlayground({
               spellCheck={false}
               value={manualKey}
               onChange={(event) => setManualKey(event.target.value)}
-              placeholder="aomi_sk_..."
+              placeholder="aomix_..."
             />
           </div>
         ) : null}

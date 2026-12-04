@@ -21,6 +21,17 @@ The platform has real accounts, not just an admin password:
 - `/dashboard` shows the account, the daily quota, every API key and the IP whitelist.
 - Users can mint **Free** keys. **Premium** keys are issued automatically after verified checkout or by an admin from `/admin`, per key,
   with an expiration (1/7/30/90/180/365 days, a custom date, or lifetime).
+- Every key is `aomix_` plus a lowercase base36 body. A generated key is 22 characters
+  (`aomix_` + 16, about 82 bits of entropy) and is what a free account always gets; the
+  body is drawn with rejection sampling so no character of the alphabet is favoured.
+- Accounts with the **Premium** or **Admin** role may choose the key body themselves
+  (`customKey` in `POST /api/account/keys`, or the field in `/dashboard` and `/admin`).
+  The prefix is added automatically, the body must be 8 to 40 characters of
+  `a-z 0-9 - _` and cannot be a reserved word (`admin`, `owner`, `api`, ...), and a body
+  already used by any key is refused with `409 KEY_TAKEN`. Free accounts get
+  `403 PREMIUM_REQUIRED` instead of a silently random key.
+- Key bodies, hashing and validation live in `lib/accounts/key-format.ts`; the secret is
+  only ever returned once and only its SHA-256 hash is stored.
 - Premium access comes from a valid Premium key or the account's active Premium/Admin role.
   A purchase applies one shared package quota across every key owned by that account.
 - Without an active purchased package, quota defaults to 100 requests per account per day,
@@ -367,6 +378,8 @@ Full examples, including a handler that formats results for a chat, are at
 | `npm run scrapers:sync` | Rewrites `scrapers/generated.ts` from the manifest |
 | `npm run test:api` | 34 end to end checks against `BASE_URL` |
 | `npm run test:security` | Sandbox isolation and SSRF guard checks |
+| `npm run test:billing` | QRIS checkout, settlement and key issuance against a local Redis fixture |
+| `npm run test:keys` | Key format, custom-key rules and uniqueness against a local Redis fixture |
 
 ## Verification
 

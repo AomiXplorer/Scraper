@@ -45,6 +45,8 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const expires_at = resolveExpiry(body.expiresIn, body.expiresAt);
+    // Admin may hand out a chosen key body too; the same format and uniqueness rules apply.
+    const customKey = typeof body.customKey === "string" ? body.customKey.trim() : "";
     const { record, secret } = await apiKeys.create({
       userId,
       name,
@@ -52,6 +54,7 @@ export async function POST(request: Request): Promise<Response> {
       expires_at,
       rate_limit: Number(body.rateLimit) || undefined,
       created_by: actor,
+      customKey: customKey || null,
     });
 
     await recordAudit(type === "premium" ? "key.create_premium" : "key.create", {
@@ -60,6 +63,7 @@ export async function POST(request: Request): Promise<Response> {
       name,
       type,
       expires_at,
+      custom: Boolean(customKey),
       actor,
     });
 

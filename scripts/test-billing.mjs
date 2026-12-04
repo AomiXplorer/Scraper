@@ -71,7 +71,7 @@ try{
  assert.equal((await redis('SMEMBERS',`scr:keys:user:${owner.id}`)).length,1,'One settlement, one key');
  const receipt=await publicOrder(order),paidUser=await readUser(owner.id);
  assert.equal(paidUser.role,'premium');assert.equal(paidUser.billing.request_limit,5000);assert(paidUser.billing.managed_role);
- assert.equal(receipt.key.length,48);assert(!order.key_cipher.includes(receipt.key));assert(!JSON.stringify(receipt).includes(process.env.FELIXPEDIA_API_KEY));
+ assert.match(receipt.key,/^aomix_[a-z0-9]{16}$/);assert.equal(receipt.key.length,22);assert(!order.key_cipher.includes(receipt.key));assert(!JSON.stringify(receipt).includes(process.env.FELIXPEDIA_API_KEY));
  assert(Math.abs(Date.parse(receipt.package_expires_at)-Date.now()-30*86400000)<10000);
  const first=await authorize(receipt.key,'premium-fixture');assert.equal(first.quota.period,'package');assert.equal(first.quota.used,1);assert.equal(first.quota.limit,5000);
  assert.equal((await usage.peek(owner.id,100,Date.now()+86400000)).used,1,'No daily reset for package');

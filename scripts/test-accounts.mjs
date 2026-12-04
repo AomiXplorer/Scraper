@@ -125,7 +125,12 @@ async function main() {
   // --------------------------------------------------------------- free keys
   const freeKeyResponse = await request("/api/account/keys", { method: "POST", jar: userJar, body: { name: "qa-free" } });
   const freeKey = freeKeyResponse.json?.key;
-  check("user creates a free key", freeKeyResponse.status === 201 && typeof freeKey === "string" && freeKey.startsWith("aomi_sk_"), `status ${freeKeyResponse.status}`);
+  check("user creates a free key", freeKeyResponse.status === 201 && typeof freeKey === "string" && freeKey.startsWith("aomix_"), `status ${freeKeyResponse.status}`);
+  check("generated key is short and prefixed", typeof freeKey === "string" && freeKey.length === 22 && /^aomix_[a-z0-9]{16}$/.test(freeKey), `key ${String(freeKey).slice(0, 12)}…`);
+
+  // Custom bodies are a Premium/admin privilege: a free account must be refused, not silently downgraded.
+  const freeCustom = await request("/api/account/keys", { method: "POST", jar: userJar, body: { name: "qa-free-custom", customKey: "aomix_qafree" } });
+  check("free account cannot choose a custom key", freeCustom.status === 403 && freeCustom.json?.code === "PREMIUM_REQUIRED", `status ${freeCustom.status} ${freeCustom.json?.code}`);
   check("free key record is typed free", freeKeyResponse.json?.record?.type === "free");
   if (freeKeyResponse.json?.record?.id) created.keyIds.push(freeKeyResponse.json.record.id);
 
@@ -133,11 +138,31 @@ async function main() {
   check("user cannot mint a premium key", escalate.json?.record?.type === "free", `type ${escalate.json?.record?.type}`);
   if (escalate.json?.record?.id) created.keyIds.push(escalate.json.record.id);
 
+  // Premium accounts may choose their own key body. Promote the account directly
+  // instead of buying a package: activation itself is covered by the billing suite.
+  const rawAccount = await redis(["GET", `scr:user:${created.userId}`]);
+  const account = rawAccount ? JSON.parse(rawAccount) : null;
+  if (account) await redis(["SET", `scr:user:${created.userId}`, JSON.stringify({ ...account, role: "premium" })]);
+  const customBody = `qa${suffix}`;
+  const premiumCustom = await request("/api/account/keys", { method: "POST", jar: userJar, body: { name: "qa-premium-custom", customKey: `aomix_${customBody}` } });
+  check("premium account can choose a custom key", premiumCustom.status === 201 && premiumCustom.json?.key === `aomix_${customBody}`, `status ${premiumCustom.status} ${premiumCustom.text.slice(0, 120)}`);
+  check("custom key keeps the free type", premiumCustom.json?.record?.type === "free", `type ${premiumCustom.json?.record?.type}`);
+  if (premiumCustom.json?.record?.id) created.keyIds.push(premiumCustom.json.record.id);
+  const customAuth = await request(ENDPOINT_PATH, { key: `aomix_${customBody}` });
+  check("custom key authorizes", customAuth.status !== 401 && customAuth.status !== 403, `status ${customAuth.status}`);
+  const duplicateCustom = await request("/api/account/keys", { method: "POST", jar: userJar, body: { name: "qa-dup", customKey: customBody } });
+  check("duplicate custom key is rejected", duplicateCustom.status === 409 && duplicateCustom.json?.code === "KEY_TAKEN", `status ${duplicateCustom.status} ${duplicateCustom.json?.code}`);
+  const malformedCustom = await request("/api/account/keys", { method: "POST", jar: userJar, body: { name: "qa-bad", customKey: "aomix_ab" } });
+  check("malformed custom key is rejected", malformedCustom.status === 400 && malformedCustom.json?.code === "KEY_FORMAT", `status ${malformedCustom.status} ${malformedCustom.json?.code}`);
+  const reservedCustom = await request("/api/account/keys", { method: "POST", jar: userJar, body: { name: "qa-reserved", customKey: "admin" } });
+  check("reserved custom key is rejected", reservedCustom.status === 400 && reservedCustom.json?.code === "KEY_FORMAT", `status ${reservedCustom.status}`);
+  if (account) await redis(["SET", `scr:user:${created.userId}`, JSON.stringify(account)]);
+
   const anonymousList = await request("/api/auth/me");
   check("me without a session is empty", anonymousList.json?.user === null);
 
   // ------------------------------------------------------------ key rejection
-  const bogus = await request(ENDPOINT_PATH, { key: "aomi_sk_not_a_real_key" });
+  const bogus = await request(ENDPOINT_PATH, { key: "aomix_notarealkey00" });
   check("invalid key returns 401", bogus.status === 401 && bogus.json?.error?.code === "INVALID_API_KEY", `status ${bogus.status}`);
 
   const freeCall = await request(ENDPOINT_PATH, { key: freeKey });
@@ -166,6 +191,10 @@ async function main() {
   const premiumKey = premiumResponse.json?.key;
   check("admin issues a premium key", premiumResponse.status === 201 && premiumResponse.json?.record?.type === "premium", `status ${premiumResponse.status}`);
   if (premiumResponse.json?.record?.id) created.keyIds.push(premiumResponse.json.record.id);
+
+  const adminCustom = await request("/api/admin/keys", { method: "POST", jar: adminJar, body: { userId: created.userId, name: "qa-admin-custom", type: "free", customKey: `aomix_adm${suffix}` } });
+  check("admin can issue a custom key", adminCustom.status === 201 && adminCustom.json?.key === `aomix_adm${suffix}`, `status ${adminCustom.status} ${adminCustom.text.slice(0, 120)}`);
+  if (adminCustom.json?.record?.id) created.keyIds.push(adminCustom.json.record.id);
 
   const userCannotAdmin = await request("/api/admin/keys", { method: "POST", jar: userJar, body: { name: "nope", type: "premium" } });
   check("user session cannot call admin key API", userCannotAdmin.status === 401 || userCannotAdmin.status === 403, `status ${userCannotAdmin.status}`);
