@@ -89,13 +89,18 @@ try{
   await assert.rejects(createOrder(account.id,'starter'),error=>error.code==='PACKAGE_ACTIVE');
  }
  console.log('ok: all four plans, 30-day expiry, Lifetime, unlimited quota, expired role/key and safe key rotation');
- for(const state of ['expired','paid','cancelled','unknown']){
+ for(const state of ['expired','cancelled','canceled','unknown']){
   const account=await user();const invoice=await createOrder(account.id,'reguler');states.set(invoice.deposit_id,state);await due(invoice);
-  if(state==='expired')assert.equal((await checkOrder(account.id,invoice.id)).status,'expired');else await assert.rejects(checkOrder(account.id,invoice.id));
+  if(state==='unknown')await assert.rejects(checkOrder(account.id,invoice.id));
+  else assert.equal((await checkOrder(account.id,invoice.id)).status,state==='expired'?'expired':'cancelled');
   assert.equal((await readUser(account.id)).role,'free');assert.equal((await apiKeys.listForUser(account.id)).length,0);
+  if(state!=='unknown')assert.equal((await createOrder(account.id,'starter')).status,'pending','A final invoice never blocks the next checkout');
  }
  const cancelUser=await user();let invoice=await createOrder(cancelUser.id,'bulanan');assert.equal((await cancelOrder(cancelUser.id,invoice.id)).status,'cancelled');assert.equal((await readUser(cancelUser.id)).role,'free');
- invoice=await createOrder(cancelUser.id,'starter');states.set(invoice.deposit_id,'success');await assert.rejects(cancelOrder(cancelUser.id,invoice.id));await due(invoice);assert.equal((await checkOrder(cancelUser.id,invoice.id)).status,'paid','Payment wins cancellation race');
+ invoice=await createOrder(cancelUser.id,'starter');states.set(invoice.deposit_id,'success');assert.equal((await cancelOrder(cancelUser.id,invoice.id)).status,'paid','Payment wins cancellation race');await due(invoice);assert.equal((await checkOrder(cancelUser.id,invoice.id)).status,'paid');
+ const staleUser=await user();const staleInvoice=await createOrder(staleUser.id,'starter');states.set(staleInvoice.deposit_id,'canceled');
+ assert.equal((await cancelOrder(staleUser.id,staleInvoice.id)).status,'cancelled','A deposit closed in the gateway dashboard still releases the account');
+ assert.equal((await createOrder(staleUser.id,'starter')).status,'pending');
  const blocked=await user();const disabled=await createOrder(blocked.id,'lifetime');await users.update(blocked.id,{status:'disabled'});states.set(disabled.deposit_id,'success');await due(disabled);await assert.rejects(checkOrder(blocked.id,disabled.id),error=>error.code==='ACTIVATION_PENDING');assert.equal((await apiKeys.listForUser(blocked.id)).length,0);
  await users.update(blocked.id,{status:'active'});await due(disabled);await checkOrder(blocked.id,disabled.id);assert.equal((await readUser(blocked.id)).role,'premium');
  console.log('ok: expired/unknown statuses never activate; cancellation race, disabled account and recovery');

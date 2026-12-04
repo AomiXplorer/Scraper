@@ -21,6 +21,17 @@ export function invoiceExpiry(value: unknown): string | undefined {
   return new Date(milliseconds).toISOString();
 }
 
+/** Felixpedia reports a closed deposit as "canceled" (one L); both spellings mean the same state. */
+export function invoiceStatus(value: unknown): "pending" | "paid" | "expired" | "cancelled" | "unknown" {
+  if (typeof value !== "string") return "unknown";
+  const status = value.trim().toLowerCase();
+  if (status === "pending") return "pending";
+  if (status === "success" || status === "paid") return "paid";
+  if (status === "expired") return "expired";
+  if (status === "canceled" || status === "cancelled") return "cancelled";
+  return "unknown";
+}
+
 export function invoiceQr(value: unknown, base = process.env.FELIXPEDIA_BASE_URL || "https://felixpedia.orderhostid.my.id"): string | undefined {
   if (typeof value !== "string" || value.length > 1500000) return;
   const text = value.trim();
@@ -62,7 +73,7 @@ export function normalizeInvoice(value: unknown, expectedAmount: number) {
   if (amount !== expectedAmount) invalid.push("amount");
   if (fee === undefined) invalid.push("fee");
   if (total === undefined || !Number.isSafeInteger(total) || amount === undefined || fee === undefined || total !== amount + fee) invalid.push("total_payment");
-  if (typeof deposit.status !== "string" || deposit.status.trim().toLowerCase() !== "pending") invalid.push("status");
+  if (invoiceStatus(deposit.status) !== "pending") invalid.push("status");
   if (invalid.length) throw new RequestError(502, "GATEWAY_INVALID_RESPONSE", "Nominal atau identitas invoice gateway tidak sesuai. Paket belum diaktifkan.", { invalid_fields: invalid });
   return { id, fee: fee!, total_payment: total!, qr_image: invoiceQr(deposit.qr_image), expired_at: invoiceExpiry(deposit.expired_at) };
 }

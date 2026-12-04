@@ -64,6 +64,12 @@ deposit balance; payout management stays in the gateway's own dashboard.
   are retained privately before normalization. Missing QR/expiry display fields keep
   the existing invoice pending and recoverable; they never silently create a second
   deposit or activate a package without server verification.
+- `status` is normalized case-insensitively and accepts the gateway's `canceled`
+  spelling as well as `cancelled`. A deposit closed in the gateway dashboard marks the
+  invoice cancelled instead of failing with an unknown status, so it can never leave an
+  account holding a pending order that blocks the next checkout. Cancelling an invoice
+  the gateway already finalized settles the local record from its real status: a paid
+  one is activated, never dropped.
 - Checkout polls every 35 seconds while visible, respecting the source's 30-second
   cooldown. Checks and failures are cached/locked across tabs. If checkout is closed,
   the next account/session or key-authenticated API access also reconciles the pending

@@ -6,7 +6,7 @@ import { DEFAULT_KEY_RATE_LIMIT, type UserRow } from "@/lib/accounts/types";
 import { billingPlan } from "./plans";
 import { activeEntitlement } from "./entitlement";
 import { billingConfigured, gatewayRequest } from "./gateway";
-import { normalizeInvoice, invoiceSnapshot, invoiceQr, invoiceExpiry } from "./invoice";
+import { normalizeInvoice, invoiceSnapshot, invoiceQr, invoiceExpiry, invoiceStatus } from "./invoice";
 import { encryptKey, decryptKey } from "./crypto";
 import { billingUser, orderById, orderKey, userKey, usageKey, parse, finishOrder, RELEASE_LOCK, SETTLE_ORDER } from "./store";
 import type { BillingEntitlement, BillingOrder, PublicBillingOrder } from "./types";
@@ -130,10 +130,11 @@ export async function checkOrder(userId: string, id: string): Promise<BillingOrd
     // Cache even failures for 35 seconds, across browsers, sessions and API requests.
     order.next_check_at = Date.now() + CHECK_INTERVAL;
     await redis("SET", orderKey(id), JSON.stringify(order));
-    const body = await gatewayRequest("status", { deposit_id: order.deposit_id! });
-    if (body.status === "success") await settleVerifiedOrder(order);
-    else if (body.status === "expired") await finishOrder(order, "expired");
-    else if (body.status !== "pending") throw new RequestError(502, "GATEWAY_INVALID_RESPONSE", "Status gateway belum dikenali. Paket belum diaktifkan.");
+    const status = invoiceStatus((await gatewayRequest("status", { deposit_id: order.deposit_id! })).status);
+    if (status === "paid") await settleVerifiedOrder(order);
+    else if (status === "expired") await finishOrder(order, "expired");
+    else if (status === "cancelled") await finishOrder(order, "cancelled");
+    else if (status !== "pending") throw new RequestError(502, "GATEWAY_INVALID_RESPONSE", "Status gateway belum dikenali. Paket belum diaktifkan.");
     return await ownedOrder(userId, id);
   } finally { await redis("EVAL", RELEASE_LOCK, 1, lockKey, token); }
 }
@@ -147,8 +148,20 @@ export async function cancelOrder(userId: string, id: string): Promise<BillingOr
   try {
     order = await ownedOrder(userId, id);
     if (order.status !== "pending") return order;
-    await gatewayRequest("cancel", { deposit_id: order.deposit_id! });
-    await finishOrder(order, "cancelled");
+    try {
+      await gatewayRequest("cancel", { deposit_id: order.deposit_id! });
+      await finishOrder(order, "cancelled");
+    } catch (error) {
+      // The gateway refuses to cancel an invoice that is already final (paid, expired or cancelled
+      // from its dashboard). Settle the local record from its real status so the account is not
+      // left holding a pending order that blocks the next purchase. A paid invoice is never lost.
+      const current = await gatewayRequest("status", { deposit_id: order.deposit_id! }).catch(() => null);
+      const status = invoiceStatus(current?.status);
+      if (status === "paid") await settleVerifiedOrder(order);
+      else if (status === "expired") await finishOrder(order, "expired");
+      else if (status === "cancelled") await finishOrder(order, "cancelled");
+      else throw error;
+    }
     return await ownedOrder(userId, id);
   } finally { await redis("EVAL", RELEASE_LOCK, 1, lockKey, token); }
 }
