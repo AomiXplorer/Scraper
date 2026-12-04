@@ -58,6 +58,9 @@
   .admin-login__heading p { font-size: 14px; }
   .admin-login form { margin-top: 24px; }
 }
+/* Narrow phones: trim the side padding so the fields and the Turnstile row stay
+   aligned and the horizontal widget keeps its 300px minimum width. */
+@media (max-width: 26rem) { .admin-login { padding-inline: 12px; } }
 @media (max-width: 22rem) { .admin-entry__story { padding-right: 0; min-height: 0; } .admin-entry__mascot { display: none; } .admin-login { padding: 24px 20px; } }
 @media (prefers-reduced-motion: reduce) { .admin-entry__mascot img { animation: none; } .admin-login__back:active, .admin-login__reveal:active { transform: none; } }
 

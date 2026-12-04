@@ -27,7 +27,9 @@ export function HumanVerification({ siteKey, action, onToken }: { siteKey: strin
     // Turnstile measures its container once, so wait for a real width before mounting.
     if (!host.current || !window.turnstile || widget.current !== null || !siteKey || width < 120) return;
     lastWidth.current = width;
-    widgetSize.current = width < 296 ? "compact" : "flexible";
+    widgetSize.current = width < 280 ? "compact" : "flexible";
+    // Expose the mode so the compact square can still be centred by CSS.
+    host.current.dataset.size = widgetSize.current;
     const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
     try {
       widget.current = window.turnstile.render(host.current, {
