@@ -17,7 +17,7 @@ global.fetch = async (input, init) => {
   if (action === 'create') {
     const id = 'FPfixture' + require('node:crypto').randomBytes(8).toString('hex');
     await redis(['SET','billing-fixture:status:'+id,'pending']);
-    return Response.json({success:true,deposit:{id,amount:payload.amount,fee:0,total_payment:payload.amount,qr_image:'https://qr.fixture.test/payment.png',status:'pending',expired_at:new Date(Date.now()+1800000).toISOString()}});
+    return Response.json({success:true,deposit:{id,amount:payload.amount,fee:0,total_payment:payload.amount,qr_image:'https://qr.fixture.test/payment.png',status:'pending',expired_at:Date.now()+1800000}});
   }
   const status = await redis(['GET','billing-fixture:status:'+payload.deposit_id]);
   if (action === 'cancel') {

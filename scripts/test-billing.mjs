@@ -19,6 +19,7 @@ const {users,apiKeys,endpointRules,usage}=await import('../lib/accounts/store.ts
 const {authorizeApiRequest,quotaHeaders}=await import('../lib/accounts/access.ts');
 const {BILLING_PLANS}=await import('../lib/billing/plans.ts');
 const {orderKey}=await import('../lib/billing/store.ts');
+const {normalizeInvoice,invoiceExpiry,invoiceQr,invoiceInteger}=await import('../lib/billing/invoice.ts');
 let sequence=0,requests=[],mode='normal',states=new Map();
 const readUser=id=>users.findById(id);
 async function user(role='free') { const value={id:crypto.randomUUID(),username:'fixture',username_lower:'fixture',email:'fixture@example.test',email_lower:'fixture@example.test',password_hash:'fixture',role,status:'active',quota_limit:100,created_at:new Date().toISOString(),updated_at:new Date().toISOString(),last_login_at:null};await redis('SET',`scr:user:${value.id}`,JSON.stringify(value));return value; }
@@ -37,7 +38,7 @@ try{
   if(mode==='redirect')return new Response(null,{status:302,headers:{location:'https://other.fixture.test/steal'}});
   if(action==='create'){
    const id=mode==='duplicate-id'?'FPduplicate':`FP${++sequence}`;states.set(id,'pending');
-   return Response.json({success:true,deposit:{id,amount:mode==='wrong-amount'?1:payload.amount,fee:0,total_payment:payload.amount,qr_image:'https://qr.fixture.test/qris.png',status:'pending',expired_at:new Date(Date.now()+1800000).toISOString()}});
+   return Response.json({success:true,deposit:{id,amount:mode==='wrong-amount'?1:payload.amount,fee:0,total_payment:payload.amount,qr_image:mode==='missing-qr'?'unrecognized-qr':'https://qr.fixture.test/qris.png',status:'pending',expired_at:mode==='missing-expiry'?undefined:Date.now()+1800000}});
   }
   if(action==='cancel'){
    if(states.get(payload.deposit_id)!=='pending')return Response.json({success:false},{status:400});
@@ -45,6 +46,17 @@ try{
   }
   return Response.json({success:true,status:states.get(payload.deposit_id)});
  };
+ const expires=Date.now()+3600000;
+ const deposit={id:'FP-format',amount:'5000',fee:'0',total_payment:'5000.00',status:'pending',qr_image:'/qris.png',expired_at:expires};
+ const normalized=normalizeInvoice(deposit,5000);assert.equal(normalized.expired_at,new Date(expires).toISOString());assert.equal(normalized.qr_image,'https://gateway.fixture.test/qris.png');
+ for(const value of [expires,String(expires),new Date(expires).toISOString()])assert.equal(invoiceExpiry(value),new Date(expires).toISOString());
+ assert.equal(invoiceExpiry(Math.floor(expires/1000)),new Date(Math.floor(expires/1000)*1000).toISOString());assert.equal(invoiceExpiry('invalid'),undefined);
+ assert.equal(invoiceInteger(true),undefined);assert.equal(invoiceInteger('5.000'),undefined);assert.equal(invoiceInteger('5000.00'),5000);
+ const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6jS8AAAAASUVORK5CYII=';
+ assert.equal(invoiceQr(png),'data:image/png;base64,'+png);assert.equal(invoiceQr(' data:image/png;base64,\n'+png+'\n '),'data:image/png;base64,'+png);
+ assert.equal(invoiceQr('data:image/svg+xml;base64,PHN2Zz48L3N2Zz4='),undefined);assert.equal(invoiceQr('javascript:alert(1)'),undefined);
+ assert.throws(()=>normalizeInvoice({...deposit,amount:'1'},5000),error=>error.code==='GATEWAY_INVALID_RESPONSE');
+ assert.equal(normalizeInvoice({...deposit,fee:undefined},5000).fee,0);
  await redis('FLUSHDB');
  await endpointRules.set({endpoint_id:'premium-fixture',enabled:true,access:'premium',daily_limit:50,updated_at:new Date().toISOString(),updated_by:'fixture'});
  const owner=await user();let order=await createOrder(owner.id,'starter');
@@ -96,6 +108,14 @@ try{
  const recovery=await user();const recoveredOrder=await createOrder(recovery.id,'reguler');states.set(recoveredOrder.deposit_id,'success');await due(recoveredOrder);assert.equal(await reconcileAccountBilling(await readUser(recovery.id)),true);assert.equal((await readUser(recovery.id)).role,'premium');
  const firstApi=await user();const firstKey=await apiKeys.create({userId:firstApi.id,name:'Existing Free',type:'free'});const firstOrder=await createOrder(firstApi.id,'starter');states.set(firstOrder.deposit_id,'success');await due(firstOrder);const firstGrant=await authorize(firstKey.secret,'premium-fixture');assert.equal(firstGrant.quota.period,'package');assert.equal(firstGrant.quota.used,1);
  mode='duplicate-id';const original=await user();const duplicateInvoice=await createOrder(original.id,'starter');const impostor=await user();await assert.rejects(createOrder(impostor.id,'lifetime'));assert.equal((await readUser(impostor.id)).role,'free');await pay(duplicateInvoice);assert.equal((await readUser(original.id)).billing.order_id,duplicateInvoice.id);mode='normal';
+ for(const format of ['missing-qr','missing-expiry']){
+  mode=format;const account=await user();const invoice=await createOrder(account.id,'starter');const before=requests.filter(r=>r.action==='create').length;
+  assert.equal(invoice.status,'pending');assert.equal((await createOrder(account.id,'starter')).id,invoice.id);assert.equal(requests.filter(r=>r.action==='create').length,before);assert(invoice.gateway_invoice.id);assert.equal((await readUser(account.id)).role,'free');
+  const pub=await publicOrder(invoice);assert.equal(pub.deposit_reference,invoice.deposit_id);if(format==='missing-qr')assert.equal(pub.qr_image,null);else {assert(pub.qr_image);assert.equal(pub.expired_at,null);}
+  assert.equal((await pay(invoice)).status,'paid');
+ }
+ mode='normal';
+ console.log('ok: Unix milliseconds/seconds/ISO dates, numeric strings and base64 QR; missing display fields retain the same pending invoice');
  console.log('ok: source failures fail closed; login updates preserve payment; legacy/manual roles and return-to-account recovery');
  console.log('Billing tests passed with local Redis/Lua and mocked gateway. No live deposit or payment created.');
 }finally{globalThis.fetch=nativeFetch;dns.lookup=nativeLookup;child.kill();}

@@ -5,7 +5,8 @@ import { RequestError } from "@/lib/accounts/guard";
 import { DEFAULT_KEY_RATE_LIMIT, type UserRow } from "@/lib/accounts/types";
 import { billingPlan } from "./plans";
 import { activeEntitlement } from "./entitlement";
-import { billingConfigured, gatewayRequest, validQr } from "./gateway";
+import { billingConfigured, gatewayRequest } from "./gateway";
+import { normalizeInvoice, invoiceSnapshot, invoiceQr, invoiceExpiry } from "./invoice";
 import { encryptKey, decryptKey } from "./crypto";
 import { billingUser, orderById, orderKey, userKey, usageKey, parse, finishOrder, RELEASE_LOCK, SETTLE_ORDER } from "./store";
 import type { BillingEntitlement, BillingOrder, PublicBillingOrder } from "./types";
@@ -33,8 +34,9 @@ export async function publicOrder(order: BillingOrder): Promise<PublicBillingOrd
   return {
     id: order.id, plan_id: order.plan_id, plan_name: order.plan_name, amount: order.amount, status: order.status,
     created_at: order.created_at, fee: order.fee ?? 0, total_payment: order.total_payment ?? order.amount,
-    qr_image: order.status === "pending" ? order.qr_image ?? null : null,
-    expired_at: order.expired_at ?? null, next_check_at: order.next_check_at ?? 0,
+    qr_image: order.status === "pending" ? invoiceQr(order.qr_image ?? order.gateway_invoice?.qr_image) ?? null : null,
+    deposit_reference: order.deposit_id ?? null,
+    expired_at: invoiceExpiry(order.expired_at ?? order.gateway_invoice?.expired_at) ?? null, next_check_at: order.next_check_at ?? 0,
     paid_at: order.paid_at ?? null, key_id: order.key_id ?? null, key: secret,
     package_expires_at: order.package_expires_at ?? null, request_limit: order.request_limit,
   };
@@ -74,11 +76,16 @@ u.billing_pending_order_id=ARGV[1]; redis.call('SET',KEYS[1],cjson.encode(u)); r
     if (Number(reserved) !== 1) throw new RequestError(409, "CHECKOUT_BUSY", "Akun berubah. Muat ulang halaman untuk melanjutkan.");
     try {
       const body = await gatewayRequest("create", { amount: plan.amount });
-      const deposit = body.deposit as Record<string, unknown> | undefined;
-      if (!deposit || typeof deposit.id !== "string" || !/^[a-zA-Z0-9_-]{1,100}$/.test(deposit.id) || deposit.amount !== plan.amount || deposit.status !== "pending" || !Number.isSafeInteger(deposit.fee) || Number(deposit.fee) < 0 || !Number.isSafeInteger(deposit.total_payment) || deposit.total_payment !== plan.amount + Number(deposit.fee) || !validQr(deposit.qr_image) || typeof deposit.expired_at !== "string" || !Number.isFinite(Date.parse(deposit.expired_at)) || Date.parse(deposit.expired_at) <= Date.now()) {
-        throw new RequestError(502, "GATEWAY_INVALID_RESPONSE", "Invoice gateway tidak valid. Paket belum diaktifkan.");
-      }
-      const pending: BillingOrder = { ...order, status: "pending", deposit_id: deposit.id, fee: Number(deposit.fee), total_payment: Number(deposit.total_payment), qr_image: deposit.qr_image, expired_at: deposit.expired_at, next_check_at: Date.now() + CHECK_INTERVAL };
+      // Persist the source evidence before any display-format validation. A real
+      // pending deposit must not be orphaned just because a timestamp/QR format changes.
+      const snapshot = invoiceSnapshot(body.deposit);
+      await redis("EVAL", `
+local raw=redis.call('GET',KEYS[1]); if not raw then return 0 end
+local o=cjson.decode(raw); if o.status~='creating' then return 0 end
+o.gateway_invoice=cjson.decode(ARGV[1]); redis.call('SET',KEYS[1],cjson.encode(o)); return 1
+`, 1, orderKey(order.id), JSON.stringify(snapshot));
+      const deposit = normalizeInvoice(snapshot, plan.amount);
+      const pending: BillingOrder = { ...order, gateway_invoice: snapshot, status: "pending", deposit_id: deposit.id, fee: deposit.fee, total_payment: deposit.total_payment, qr_image: deposit.qr_image, expired_at: deposit.expired_at, next_check_at: Date.now() + CHECK_INTERVAL };
       const attached = await redis("EVAL", `
 local raw=redis.call('GET',KEYS[1]); if not raw then return 0 end
 local o=cjson.decode(raw); if o.status~='creating' then return 0 end
@@ -87,7 +94,10 @@ redis.call('SET',KEYS[2],ARGV[1]); redis.call('SET',KEYS[1],ARGV[2]); return 1
 `, 2, orderKey(order.id), `scr:billing:deposit:${deposit.id}`, order.id, JSON.stringify(pending));
       if (Number(attached) !== 1) throw new RequestError(502, "GATEWAY_INVALID_RESPONSE", "Invoice ini tidak dapat digunakan. Hubungi admin.");
       return pending;
-    } catch (error) { await finishOrder(order, "failed"); throw error; }
+    } catch (error) {
+      if (error instanceof RequestError && error.code === "GATEWAY_INVALID_RESPONSE") console.warn("billing.invoice_validation", { order_id: order.id, fields: error.details?.invalid_fields ?? [] });
+      await finishOrder(order, "failed"); throw error;
+    }
   } finally { await redis("EVAL", RELEASE_LOCK, 1, lockKey, token); }
 }
 

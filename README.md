@@ -58,6 +58,12 @@ deposit balance; payout management stays in the gateway's own dashboard.
   and the deposit ID bound during invoice creation. Only an authenticated response
   with `success: true` and `status: "success"` activates anything. Redirects, unknown
   statuses, HTTP errors and mismatched creation amounts fail closed.
+- Invoice timestamps accept ISO strings or Unix milliseconds/seconds, and canonical
+  numeric strings are normalized before comparing amounts. QR images support HTTPS
+  URLs, relative service URLs and PNG/JPEG/WebP base64. Trusted source invoice fields
+  are retained privately before normalization. Missing QR/expiry display fields keep
+  the existing invoice pending and recoverable; they never silently create a second
+  deposit or activate a package without server verification.
 - Checkout polls every 35 seconds while visible, respecting the source's 30-second
   cooldown. Checks and failures are cached/locked across tabs. If checkout is closed,
   the next account/session or key-authenticated API access also reconciles the pending

@@ -27,8 +27,3 @@ export async function gatewayRequest(action: "create" | "status" | "cancel", pay
     throw new RequestError(502, "GATEWAY_UNAVAILABLE", "Gateway tidak dapat dihubungi. Status pembayaran belum berubah.");
   }
 }
-export function validQr(value: unknown): value is string {
-  if (typeof value !== "string" || value.length > 1500000) return false;
-  if (/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(value)) return true;
-  try { const url = new URL(value); return url.protocol === "https:" && !url.username && !url.password; } catch { return false; }
-}
