@@ -1,3 +1,4 @@
+import { hasScraperFallback } from "@/lib/rest-api/scraper-support";
 import { ENDPOINTS, CATEGORIES } from "@/lib/rest-api/catalog";
 import { isSankaConfigured } from "@/lib/rest-api/clients/sanka-client";
 import { requireAdmin } from "@/lib/auth";
@@ -85,7 +86,7 @@ export async function GET(): Promise<Response> {
 
     return Response.json({
       ok: true,
-      restApi: { endpoints: ENDPOINTS.length, categories: CATEGORIES.length, sankaConfigured: isSankaConfigured(), pending: isSankaConfigured() ? 0 : ENDPOINTS.filter(endpoint => endpoint.sankaOnly).length },
+      restApi: { endpoints: ENDPOINTS.length, categories: CATEGORIES.length, sankaConfigured: isSankaConfigured(), pending: isSankaConfigured() ? 0 : ENDPOINTS.filter(endpoint => endpoint.sankaOnly && !hasScraperFallback(endpoint.upstreamPath)).length },
       environment: {
         dbEnabled,
         storageEnabled,

@@ -86,7 +86,7 @@ async function readLimited(response: Response, maxBytes = MAX_BYTES): Promise<Ar
   return result.buffer;
 }
 
-export function createGuardedFetch(parentSignal: AbortSignal, limits: { timeoutMs?: number; maxBytes?: number } = {}) {
+export function createGuardedFetch(parentSignal: AbortSignal, limits: { timeoutMs?: number; maxBytes?: number; stream?: boolean } = {}) {
   return async function guardedFetch(input: string | URL, init?: RequestInit): Promise<Response> {
     let url = new URL(typeof input === "string" ? input : input.toString());
     let request = init ?? {};
@@ -110,15 +110,30 @@ export function createGuardedFetch(parentSignal: AbortSignal, limits: { timeoutM
         },
       });
 
-      if (response.status >= 300 && response.status < 400) {
+      if (response.status >= 300 && response.status < 400 && request.redirect !== "manual") {
         const location = response.headers.get("location");
-        if (!location) return response;
-        url = new URL(location, url);
-        request = { ...request, method: "GET", body: undefined };
-        continue;
+        if (location) {
+          await response.body?.cancel();
+          url = new URL(location, url);
+          request = { ...request, method: "GET", body: undefined };
+          continue;
+        }
       }
 
-      const body = await readLimited(response, limits.maxBytes);
+      const cap = limits.maxBytes ?? MAX_BYTES;
+      if (Number(response.headers.get("content-length") ?? "0") > cap) {
+        await response.body?.cancel(); throw new Error(`Response is larger than ${cap} bytes`);
+      }
+      let size = 0;
+      const body = limits.stream
+        ? response.body?.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+            transform(chunk, controller) {
+              size += chunk.byteLength;
+              if (size > cap) throw new Error(`Response is larger than ${cap} bytes`);
+              controller.enqueue(chunk);
+            },
+          })) ?? null
+        : await readLimited(response, cap);
       const result = new Response([204, 205, 304].includes(response.status) ? null : body, {
         status: response.status,
         statusText: response.statusText,

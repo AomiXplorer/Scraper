@@ -1,4 +1,7 @@
 import "server-only";
+import { scraperPlatform } from "@/lib/rest-api/scraper-support";
+import { restRequestSignal } from "@/lib/rest-api/network";
+import { withScraperTransport } from "./scrapr-transport";
 // scrapr (@coflyn/scrapr, MIT) — scraper mandiri multi-provider.
 // Dipakai sebagai jalur terakhir ketika semua node upstream utama down (5xx),
 // sehingga endpoint downloader tetap bisa melayani lewat provider scrape publik.
@@ -24,6 +27,12 @@ import douyinDirectMod from "@coflyn/scrapr/lib/douyin/direct";
 import fbSnapsaveMod from "@coflyn/scrapr/lib/facebook/snapsave";
 import rednoteDirectMod from "@coflyn/scrapr/lib/rednote/direct";
 import gdriveMod from "@coflyn/scrapr/lib/resolver/gdrive";
+
+import ytmp3Mod from "@coflyn/scrapr/lib/youtube/ytmp3";
+import ytmp3ggMod from "@coflyn/scrapr/lib/youtube/ytmp3gg";
+import pinDirectMod from "@coflyn/scrapr/lib/pinterest/direct";
+import pinDownMod from "@coflyn/scrapr/lib/pinterest/pindown";
+import teraMod from "@coflyn/scrapr/lib/terabox/sechno";
 
 const snaptik = snaptikMod.scrape;
 const ssstik = ssstikMod.scrape;
@@ -102,6 +111,18 @@ const SCRAPR_CHAINS: Record<string, Provider[]> = {
   "/api/d/gdrive": [{ name: "gdrive-resolver", fn: gdriveResolve }],
 };
 
+SCRAPR_CHAINS["/api/d/ytmp3"] = [
+  { name: "ytmp3", fn: url => ytmp3Mod.scrape(url, "mp3") },
+  { name: "ytmp3gg", fn: url => ytmp3ggMod.scrape(url, { format: "mp3" }) },
+];
+SCRAPR_CHAINS["/api/d/ytmp4"] = [
+  { name: "ytmp3", fn: url => ytmp3Mod.scrape(url, "mp4") },
+  { name: "ytmp3gg", fn: url => ytmp3ggMod.scrape(url, { format: "mp4" }) },
+];
+SCRAPR_CHAINS["/api/d/pinterest"] = [{ name: "pinterest-direct", fn: pinDirectMod.scrape }, { name: "pindown", fn: pinDownMod.scrape }];
+SCRAPR_CHAINS["/api/d/terabox"] = [{ name: "terabox-sechno", fn: teraMod.scrape }];
+const CHAIN_PATHS = { tiktok: "/api/d/tiktok", twitter: "/api/d/twitter", instagram: "/api/d/igram", soundcloud: "/api/d/soundcloud", spotify: "/api/d/spotify", douyin: "/api/d/douyin", facebook: "/api/d/facebook", rednote: "/api/d/rednote", gdrive: "/api/d/gdrive", "youtube-mp3": "/api/d/ytmp3", "youtube-mp4": "/api/d/ytmp4", pinterest: "/api/d/pinterest", terabox: "/api/d/terabox" };
+
 export interface ScraprOutcome {
   ok: boolean;
   /** Nama provider yang berhasil (untuk transparansi di response). */
@@ -110,50 +131,46 @@ export interface ScraprOutcome {
   message?: string;
 }
 
-/** Batas waktu per provider — provider scrape pihak ketiga sering lambat. */
-const PROVIDER_TIMEOUT_MS = 12000;
-
-function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`scrapr provider timeout (${ms}ms)`)), ms);
-    promise.then(value => { clearTimeout(timer); resolve(value); }, error => { clearTimeout(timer); reject(error); });
+/** Each candidate is cancellable, including its Axios requests and subsequent polling. */
+const PROVIDER_TIMEOUT_MS = 8000;
+async function runProvider(provider: Provider, url: string, milliseconds: number) {
+  const controller = new AbortController();
+  const parent = restRequestSignal();
+  const signal = AbortSignal.any([controller.signal, ...(parent ? [parent] : [])]);
+  let listener: (() => void) | undefined;
+  const stopped = new Promise<never>((_, reject) => {
+    listener = () => reject(signal.reason || new Error("Scraper request aborted"));
+    signal.addEventListener("abort", listener, { once: true });
   });
+  const timer = setTimeout(() => controller.abort(new Error("Scraper candidate timed out")), milliseconds);
+  try {
+    signal.throwIfAborted();
+    return await Promise.race([withScraperTransport(signal, () => provider.fn(url)), stopped]);
+  } finally {
+    clearTimeout(timer); if (listener) signal.removeEventListener("abort", listener);
+    controller.abort();
+  }
 }
 
-/**
- * Coba semua provider scrapr untuk jalur ini.
- * Return null bila jalur ini tidak punya chain scrapr / tidak ada parameter url.
- */
-/**
- * Coba semua provider scrapr untuk jalur ini.
- * Return null bila jalur ini tidak punya chain scrapr / tidak ada parameter url.
- * `deadlineAt` (Date.now()) membatasi total waktu tahap scrape supaya
- * request tidak melebihi batas durasi fungsi serverless.
- */
-export async function scrapeFallback(
-  upstreamPath: string,
-  values: Record<string, string>,
-  deadlineAt?: number,
-): Promise<ScraprOutcome | null> {
-  const chain = SCRAPR_CHAINS[upstreamPath];
+/** Fallback is internal to REST dispatch, separate from the public uploaded-scraper registry. */
+export async function scrapeFallback(upstreamPath: string, values: Record<string, string>, deadlineAt = Date.now() + 24000): Promise<ScraprOutcome | null> {
   const url = values.url ?? values.link;
-  if (!chain || !url) return null;
-
-  const remaining = () => (deadlineAt ? deadlineAt - Date.now() : PROVIDER_TIMEOUT_MS);
-
-  for (const p of chain) {
-    if (remaining() < 2500) break; // tidak ada waktu cukup untuk satu provider lagi
+  const platform = url && scraperPlatform(upstreamPath, url);
+  if (!platform) return null;
+  const chain = SCRAPR_CHAINS[CHAIN_PATHS[platform]];
+  for (const provider of chain) {
+    const remaining = deadlineAt - Date.now();
+    if (remaining < 250 || restRequestSignal()?.aborted) break;
     try {
-      const res = await withTimeout(p.fn(url), Math.min(PROVIDER_TIMEOUT_MS, remaining()));
-      if (res && res.status && res.result) {
-        return {
-          ok: true,
-          provider: p.name,
-          data: { source: "scrapr", provider: p.name, ...(res.result as Record<string, unknown>) },
-        };
-      }
+      const response = await runProvider(provider, url, Math.min(PROVIDER_TIMEOUT_MS, remaining));
+      const data = response?.result;
+      if (response?.status !== true || data === null || data === undefined) continue;
+      if (typeof data === "object" && (!Object.keys(data).length || ("downloads" in data && Array.isArray(data.downloads) && data.downloads.length === 0))) continue;
+      if (typeof data === "string" && !data.trim()) continue;
+      if (typeof data !== "object" && typeof data !== "string") continue;
+      return { ok: true, provider: provider.name, data: { ...(typeof data === "object" && !Array.isArray(data) ? data : { result: data }), source: "scrapr", provider: provider.name } };
     } catch {
-      // Provider gagal — lanjut ke provider berikutnya di chain.
+      // Independent public sources may fail; preserve failure if every candidate fails.
     }
   }
   return { ok: false, message: "Semua provider scrape gagal." };

@@ -136,6 +136,7 @@ export function DocsShell({
       </form>
 
       <div className="aomi-docs__group">
+        {user ? <>
         <Link href="/dashboard" className="aomi-docs__item" data-current={pathname === "/dashboard" || undefined}>
           {NAV_ICONS.dashboard}
           <span>Dashboard</span>
@@ -149,6 +150,7 @@ export function DocsShell({
           <span>Harga &amp; paket</span>
           <em className="aomi-docs__tag">key</em>
         </Link>
+        </> : null}
         {isAdmin ? (
           <Link href="/admin" className="aomi-docs__item" data-current={pathname?.startsWith("/admin") || undefined}>
             {NAV_ICONS.admin}

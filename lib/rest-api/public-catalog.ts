@@ -1,4 +1,5 @@
 import "server-only";
+import { hasScraperFallback } from "./scraper-support";
 import { CATEGORIES, ENDPOINTS } from "./catalog";
 import type { EndpointDefinition, EndpointParam } from "./types";
 import { accessMap, type EndpointAccessInfo } from "@/lib/accounts/access";
@@ -42,7 +43,7 @@ export function publicEndpoint(
     method: endpoint.method,
     params: endpoint.params.map((param) => ({ ...param, example: param.name === "email" ? "pengguna@example.com" : param.example })),
     tags: endpoint.tags,
-    configured: !endpoint.sankaOnly || Boolean(process.env.SANKA_API_KEY),
+    configured: !endpoint.sankaOnly || Boolean(process.env.SANKA_API_KEY) || hasScraperFallback(endpoint.upstreamPath),
     access: access.access,
     enabled: access.enabled,
     daily_limit: access.daily_limit,

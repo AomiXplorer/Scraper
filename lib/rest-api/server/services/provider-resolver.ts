@@ -1,4 +1,5 @@
 import "server-only";
+import { hasScraperFallback } from "@/lib/rest-api/scraper-support";
 import { ENDPOINTS } from "@/lib/rest-api/catalog";
 import { callUpstream, UPSTREAM_MAX_BYTES } from "@/lib/rest-api/server/providers/primary";
 import { callSanka, isSankaConfigured, type SankaTransportResult } from "@/lib/rest-api/clients/sanka-client";
@@ -19,7 +20,7 @@ import type { EndpointDefinition } from "@/lib/rest-api/types";
  *   default  : primary -> jalur fallback primary -> sanka (bila terpasang) -> scrapr
  *   ?provider=sanka  : sanka saja
  *   ?provider=primary: primary (+ jalur fallback & scrapr) — perilaku lama
- *   sankaOnly        : sanka saja (endpoint baru milik Sanka)
+ *   sankaOnly        : sanka -> scrapr bila tersedia (tanpa primary)
  */
 
 export type RequestedProvider = "primary" | "sanka" | undefined;
@@ -68,13 +69,10 @@ type TransportResult =
   | Awaited<ReturnType<typeof callUpstream>>
   | SankaTransportResult;
 
-function isServerFailure(t: TransportResult): boolean {
-  return !t.ok && t.status >= 500;
-}
-
-/** Kegagalan provider yang layak dicoba ke kandidat berikutnya (bukan salah input user). */
-function shouldFallback(t: TransportResult, tooLarge: boolean): boolean {
-  return (!t.ok || t.status >= 500 || t.status === 503 || t.status === 504) && !tooLarge;
+const MEDIA_TYPE = /^(image\/|audio\/|video\/|application\/(octet-stream|pdf|zip|gzip|x-zip-compressed)(?:;|$))/i;
+function recoverable(t: TransportResult, outcome?: ProviderOutcome): boolean {
+  if ("tooLarge" in t && t.tooLarge) return false;
+  return (t.status >= 400 && t.status !== 400 && t.status !== 422) || (t.ok && outcome?.kind === "error" && outcome.status >= 500);
 }
 
 interface SankaEnvelope {
@@ -140,6 +138,10 @@ function normalizeSankaJson(
     const { status: _s, creator: _c, ...rest } = body ?? {};
     data = rest;
   }
+  if (data === null || data === undefined) return {
+    kind: "error", provider: "sanka", status: 502, code: "PROVIDER_INVALID_RESPONSE",
+    message: "Provider tidak mengembalikan data.", timeMs, meta,
+  };
   return { kind: "success", provider: "sanka", data, timeMs, meta };
 }
 
@@ -154,8 +156,11 @@ export async function resolveProvider(
   opts: { method: "GET" | "POST"; requested: RequestedProvider; pathLabel: string; startedAt: number },
 ): Promise<ProviderOutcome> {
   const { method, requested, pathLabel, startedAt } = opts;
+  const scrapeReady = hasScraperFallback(endpoint.upstreamPath, values);
+  const scrapeDeadline = startedAt + 52000;
+  const primaryDeadline = startedAt + 16000;
   const sankaReady = isSankaConfigured() && Boolean(endpoint.sanka);
-  if ((requested === "sanka" || endpoint.sankaOnly) && !sankaReady) return {
+  if ((requested === "sanka" || endpoint.sankaOnly) && !sankaReady && (requested === "sanka" || !scrapeReady)) return {
     kind: "error", provider: "sanka", status: 503, code: "PROVIDER_UNAVAILABLE",
     message: "Sumber endpoint ini belum dikonfigurasi.", timeMs: Date.now() - startedAt,
     meta: { path: pathLabel, time_ms: Date.now() - startedAt },
@@ -242,17 +247,29 @@ export async function resolveProvider(
     }
   }
 
-  let lastOutcome: ProviderOutcome | null = null;
-  let lastServerFailure = false;
+  let lastOutcome: ProviderOutcome | null = endpoint.sankaOnly && !sankaReady ? {
+    kind: "error", provider: "sanka", status: 503, code: "PROVIDER_UNAVAILABLE",
+    message: "Sumber endpoint ini belum dikonfigurasi.", timeMs: Date.now() - startedAt,
+    meta: { path: pathLabel, time_ms: Date.now() - startedAt },
+  } : null;
+  let lastServerFailure = Boolean(lastOutcome);
 
   // ---- tahap 1: primary (+ jalur alternatifnya) ----
-  for (const cand of primaryCandidates) {
+  for (const [index, cand] of primaryCandidates.entries()) {
     if (cand !== endpoint && cand.upstreamPath !== endpoint.upstreamPath) {
       // fallback path menerima format parameter sama; kirim apa adanya
     }
-    const t = await callUpstream(cand, values, { method });
+    // Reserve time for an independent local extractor, even when upstreams time out.
+    const remaining = primaryDeadline - Date.now();
+    if (scrapeReady && remaining <= 0) {
+      lastServerFailure = true;
+      lastOutcome ??= { kind: "error", provider: "primary", status: 504, code: "UPSTREAM_TIMEOUT", message: "Sumber utama melewati batas waktu.", timeMs: Date.now() - startedAt, meta: { path: pathLabel } };
+      break;
+    }
+    const timeoutMs = scrapeReady ? Math.max(1, Math.min(cand.timeoutMs, Math.floor(remaining / (primaryCandidates.length - index)))) : cand.timeoutMs;
+    const t = await callUpstream({ ...cand, timeoutMs }, values, { method });
     if (t.bytes) {
-      if (t.ok) {
+      if (t.ok && t.bytes.byteLength > 0 && MEDIA_TYPE.test(t.contentType)) {
         return {
           kind: "success", provider: "primary", data: null, timeMs: t.timeMs,
           binary: { bytes: t.bytes, contentType: t.contentType },
@@ -264,22 +281,23 @@ export async function resolveProvider(
         message: "Layanan sumber gagal memproses request.", timeMs: t.timeMs,
         meta: { path: pathLabel, provider: "primary", upstream_status: t.status, time_ms: t.timeMs },
       };
-      lastServerFailure = isServerFailure(t);
+      lastServerFailure ||= recoverable(t, lastOutcome);
       continue;
     }
     const o = normalizePrimaryJson(t.text, t.status, t.ok, t.timeMs, pathLabel, cand === endpoint);
     if (o.kind === "success") return o;
     lastOutcome = o;
-    lastServerFailure = isServerFailure(t) || (o.kind === "error" && o.status >= 500);
-    // primary 4xx = salah input user -> jangan coba provider lain? Primary punya
-    // semantik validasi sendiri; hanya 5xx/jaringan yang melanjutkan rantai.
+    if (o.status === 400 || o.status === 422) { if (!lastServerFailure) return o; continue; }
+    lastServerFailure ||= recoverable(t, o);
+    // Source auth/rate limits and invalid responses may recover on an independent source.
   }
 
   // ---- tahap 2: sanka (fallback otomatis / sumber utama endpoint baru) ----
   if (sankaReady) {
-    const t = await callSanka(endpoint, values, endpoint.timeoutMs, UPSTREAM_MAX_BYTES);
+    const timeoutMs = scrapeReady && !explicitSanka ? Math.max(1, Math.min(endpoint.timeoutMs, 10000, scrapeDeadline - Date.now() - 16000)) : endpoint.timeoutMs;
+    const t = await callSanka(endpoint, values, timeoutMs, UPSTREAM_MAX_BYTES);
     if (t.bytes) {
-      if (t.ok) {
+      if (t.ok && t.bytes.byteLength > 0 && MEDIA_TYPE.test(t.contentType)) {
         return {
           kind: "success", provider: "sanka", data: null, timeMs: t.timeMs,
           binary: { bytes: t.bytes, contentType: t.contentType },
@@ -291,7 +309,7 @@ export async function resolveProvider(
         message: "Provider gagal memproses request.", timeMs: t.timeMs,
         meta: { path: pathLabel, provider: "sanka", upstream_status: t.status, time_ms: t.timeMs },
       };
-      lastServerFailure = isServerFailure(t);
+      lastServerFailure ||= recoverable(t, lastOutcome);
     } else if (t.text !== null) {
       const o = normalizeSankaJson(t.text, t.status, t.timeMs, pathLabel);
       if (o.kind === "success") {
@@ -301,7 +319,8 @@ export async function resolveProvider(
         return o;
       }
       lastOutcome = o;
-      lastServerFailure = t.status >= 500 || o.status >= 500;
+      if (o.status === 400 || o.status === 422) { if (!lastServerFailure) return o; }
+      lastServerFailure ||= recoverable(t, o);
     } else {
       lastOutcome = {
         kind: "error", provider: "sanka", status: t.status || 504, code: "PROVIDER_ERROR",
@@ -314,9 +333,9 @@ export async function resolveProvider(
 
   // ---- tahap 3: scrapr (scraper mandiri) — hanya untuk kegagalan sisi server ----
   // Tidak dijalankan bila pengguna memilih sanka secara eksplisit.
-  const canScrape = !explicitSanka && !endpoint.sankaOnly && lastServerFailure && Date.now() - startedAt < 40000;
+  const canScrape = !explicitSanka && scrapeReady && lastServerFailure && Date.now() < scrapeDeadline;
   if (canScrape) {
-    const scraped = await scrapeFallback(endpoint.upstreamPath, values, Math.min(startedAt + 40000, Date.now() + 30000));
+    const scraped = await scrapeFallback(endpoint.upstreamPath, values, scrapeDeadline);
     if (scraped && scraped.ok) {
       return {
         kind: "success", provider: "scrapr", data: scraped.data, timeMs: Date.now() - startedAt,
@@ -374,7 +393,7 @@ function normalizePrimaryJson(
   }
   const upstreamBody = body as { status?: boolean; success?: boolean; error?: string; code?: number | string } | null;
 
-  if (!transportOk || parseFailed || (upstreamBody && (upstreamBody.status === false || upstreamBody.success === false))) {
+  if (!transportOk || parseFailed || body === null || (upstreamBody && (upstreamBody.status === false || upstreamBody.success === false))) {
     const upstreamMessage =
       parseFailed && transportOk ? "Response sumber tidak valid" : upstreamBody?.error ?? "Layanan sumber gagal memproses request.";
     const status = httpStatus >= 400 ? httpStatus : 502;
@@ -386,6 +405,10 @@ function normalizePrimaryJson(
     upstreamBody && typeof upstreamBody === "object" && "data" in (upstreamBody as Record<string, unknown>)
       ? (upstreamBody as Record<string, unknown>).data
       : body;
+  if (data === null || data === undefined) return {
+    kind: "error", provider: "primary", status: 502, code: "UPSTREAM_ERROR",
+    message: "Sumber tidak mengembalikan data.", timeMs, meta,
+  };
   void isMainEndpoint;
   return {
     kind: "success", provider: "primary", data, timeMs,

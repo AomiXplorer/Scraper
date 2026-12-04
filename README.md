@@ -32,6 +32,37 @@ The platform has real accounts, not just an admin password:
 Error contract for access: `401 INVALID_API_KEY`, `403 PREMIUM_REQUIRED` / `IP_NOT_ALLOWED` /
 `ACCOUNT_DISABLED`, `410 API_KEY_EXPIRED`, `429 DAILY_QUOTA_EXCEEDED`, `503 ENDPOINT_DISABLED`.
 
+## Internal downloader fallback
+
+REST downloader requests keep the original provider first, then Sanka when configured,
+then independent Node scrapers if those sources fail. This is separate from the uploaded
+`.mjs` registry and `/scraper` page; it does not create duplicate public endpoints.
+
+There are 25 provider adapters across TikTok, Twitter/X, Instagram, SoundCloud, Spotify,
+Douyin, Facebook, Rednote, Google Drive, YouTube MP3/MP4, Pinterest and Terabox.
+The existing TikTok v2, FastDL, Spotify v2 and SSSInstagram routes share the matching
+chain. SaveFrom and SSSTwitter select a chain from the supplied platform URL.
+YouTube MP3/MP4, Pinterest and Terabox also have a local extractor when Sanka is absent.
+
+Source timeouts, source authentication/rate-limit failures, HTML error pages and failed
+JSON responses can trigger fallback. Input errors (HTTP 400/422) and an explicit
+`provider=sanka` do not silently switch to another provider. API-key authentication,
+Free/Premium permissions, IP restrictions and quota checks still run before providers.
+All candidates failing remains an error, never a fabricated successful download.
+
+For supported URLs, primary candidates share 16 seconds, automatic Sanka uses at most
+10 seconds, and local candidates use at most 8 seconds each within the 52-second overall
+provider deadline. Axios requests (including SSE), redirects and response sizes use the
+same guarded transport and cancellation as other REST requests. Actual extraction
+availability still depends on third-party sites and their changing markup.
+
+Run `npm run test:fallback` for offline orchestration and transport tests, with and without
+Sanka configured. These fixtures test fallback behavior, not third-party uptime.
+
+Dashboard, Profile and Pricing appear in the documentation sidebar/hamburger only for
+signed-in users. Public endpoint navigation and sign-in/register remain available;
+Admin Panel continues to depend on admin authorization.
+
 ## What it actually does
 
 1. A scraper is one `.mjs` file that exports `meta`, `endpoints` and `handlers`.

@@ -80,3 +80,9 @@ declare module "@coflyn/scrapr/lib/resolver/gdrive" {
   const mod: { scrape: ScraprScrape };
   export default mod;
 }
+
+declare module "@coflyn/scrapr/lib/youtube/ytmp3" { const mod: { scrape: (url: string, format?: string) => ReturnType<ScraprScrape> }; export default mod; }
+declare module "@coflyn/scrapr/lib/youtube/ytmp3gg" { const mod: { scrape: (url: string, options?: { format: string }) => ReturnType<ScraprScrape> }; export default mod; }
+declare module "@coflyn/scrapr/lib/pinterest/direct" { const mod: { scrape: ScraprScrape }; export default mod; }
+declare module "@coflyn/scrapr/lib/pinterest/pindown" { const mod: { scrape: ScraprScrape }; export default mod; }
+declare module "@coflyn/scrapr/lib/terabox/sechno" { const mod: { scrape: ScraprScrape }; export default mod; }
