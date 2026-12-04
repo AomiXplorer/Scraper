@@ -1,3 +1,6 @@
+import { activeEntitlement } from "@/lib/billing/entitlement";
+import { consumePackage } from "@/lib/billing/quota";
+import { reconcileAccountBilling } from "@/lib/billing/service";
 import { apiKeys, hashSecret, usage, users, whitelist } from "@/lib/accounts/store";
 import { clientIp } from "@/lib/accounts/guard";
 import {
@@ -66,7 +69,8 @@ export function quotaHeaders(quota: QuotaSnapshot | null): Record<string, string
   if (!quota) return {};
   const headers: Record<string, string> = {
     "x-quota-used": String(quota.used),
-    "x-quota-reset": quota.reset_at,
+    ...(quota.reset_at ? { "x-quota-reset": quota.reset_at } : {}),
+    ...(quota.period ? { "x-quota-period": quota.period } : {}),
   };
   if (quota.limit === null) {
     headers["x-quota-limit"] = "unlimited";
@@ -90,9 +94,9 @@ function quotaExceeded(quota: QuotaSnapshot): ApiAccessError {
       limit: String(quota.limit ?? "unlimited"),
       used: String(quota.used),
       remaining: String(quota.remaining ?? 0),
-      reset_at: quota.reset_at,
+      reset_at: quota.reset_at ?? "never",
     },
-    headers: { ...quotaHeaders(quota), "retry-after": String(Math.max(1, Math.ceil((Date.parse(quota.reset_at) - Date.now()) / 1000))) },
+    headers: { ...quotaHeaders(quota), "retry-after": String(Math.max(1, Math.ceil((Date.parse(quota.reset_at ?? new Date(Date.now() + 60000).toISOString()) - Date.now()) / 1000))) },
   });
 }
 
@@ -141,7 +145,9 @@ async function authorizeRecord(record: ApiKeyRecord, endpoint: EndpointConfig, i
   if (record.user_id) {
     user = await users.findById(record.user_id);
     if (!user) throw new ApiAccessError(401, "INVALID_API_KEY", "API key tidak valid. Periksa kembali key-mu.");
-    if (user.status !== "active") {
+    if (user.status === "active" && await reconcileAccountBilling(user)) user = await users.findById(record.user_id);
+    now = Date.now();
+    if (!user || user.status !== "active") {
       throw new ApiAccessError(403, "ACCOUNT_DISABLED", "Akun pemilik key ini sedang dinonaktifkan.");
     }
     if (!(await whitelist.allows(user.id, ip))) {
@@ -160,7 +166,11 @@ async function authorizeRecord(record: ApiKeyRecord, endpoint: EndpointConfig, i
   let quota: QuotaSnapshot | null = null;
   if (user) {
     const limit = user.quota_limit;
-    if (limit === null) {
+    if (user.role !== "admin" && activeEntitlement(user.billing, now)) {
+      const outcome = await consumePackage(user.billing);
+      quota = outcome.quota;
+      if (!outcome.allowed) throw new ApiAccessError(429, "PACKAGE_QUOTA_EXCEEDED", "Kuota total paketmu sudah habis. Pilih paket baru untuk melanjutkan.", { headers: quotaHeaders(quota) });
+    } else if (limit === null) {
       const snapshot = await usage.peek(user.id, null, now);
       quota = quotaFrom(null, snapshot.used, now);
     } else {

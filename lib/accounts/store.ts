@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+import { activeEntitlement } from "@/lib/billing/entitlement";
+import { peekPackage } from "@/lib/billing/quota";
 import { redis, redisEnabled, redisPipeline } from "@/lib/redis";
 import {
   DEFAULT_DAILY_QUOTA,
@@ -124,7 +126,7 @@ function normalizeUser(raw: unknown): UserRow | null {
   if (!row || typeof row.id !== "string") return null;
   return {
     ...row,
-    role: normalizeRole(row.role),
+    role: row.role === "premium" && row.billing?.managed_role && !activeEntitlement(row.billing) ? "free" : normalizeRole(row.role),
     status: (row.status === "disabled" ? "disabled" : "active") as UserStatus,
     quota_limit: row.quota_limit === null ? null : Number.isFinite(Number(row.quota_limit)) ? Number(row.quota_limit) : DEFAULT_DAILY_QUOTA,
   };
@@ -247,9 +249,22 @@ export const users = {
     if (patch.last_login_at !== undefined) next.last_login_at = patch.last_login_at;
     if (patch.password_hash !== undefined) next.password_hash = patch.password_hash;
 
-    commands.push(["SET", userKey(id), JSON.stringify(next)]);
+    // Merge only this edit into the latest row: login/admin edits must never
+    // overwrite an entitlement atomically granted by a simultaneous payment.
+    const fields: Record<string, unknown> = { updated_at: next.updated_at };
+    for (const field of Object.keys(patch) as (keyof typeof patch)[]) {
+      if (patch[field] !== undefined) fields[field] = next[field];
+    }
+    if (patch.username) fields.username_lower = next.username_lower;
+    if (patch.email) fields.email_lower = next.email_lower;
+    commands.push(["EVAL", `
+local raw=redis.call('GET',KEYS[1]); if not raw then return 0 end
+local u=cjson.decode(raw); local p=cjson.decode(ARGV[1]); for k,v in pairs(p) do u[k]=v end
+if p.role and u.billing then u.billing.managed_role=false end
+redis.call('SET',KEYS[1],cjson.encode(u)); return 1
+`, 1, userKey(id), JSON.stringify(fields)]);
     await redisPipeline(commands);
-    return next;
+    return users.findById(id);
   },
 
   async remove(id: string): Promise<boolean> {
@@ -539,6 +554,8 @@ export const usage = {
   },
 
   async peek(userId: string, limit: number | null, now = Date.now()): Promise<QuotaSnapshot> {
+    const user = redisEnabled ? await users.findById(userId) : null;
+    if (user?.role !== "admin" && activeEntitlement(user?.billing, now)) return peekPackage(user.billing);
     const used = redisEnabled ? Number((await redis<string | null>("GET", usageKey(userId, utcDay(now)))) ?? 0) || 0 : 0;
     return {
       limit,

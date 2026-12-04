@@ -121,7 +121,7 @@ export function AccountDashboard({ initial }: { initial: MeResponse }) {
         <div>
           <p className="dash__eyebrow">Dashboard</p>
           <h1>Halo, {user.username}</h1>
-          <p className="dash__lede">Kelola API key, pantau kuota harian, dan atur whitelist IP dari satu tempat.</p>
+          <p className="dash__lede">Kelola API key, pantau kuota paket dan harian, dan atur whitelist IP dari satu tempat.</p>
         </div>
         <div className="dash__actions">
           <Link className="play-ghost" href="/docs">API Docs</Link>
@@ -150,6 +150,7 @@ export function AccountDashboard({ initial }: { initial: MeResponse }) {
             <dt>Email</dt><dd>{user.email}</dd>
             <dt>User ID</dt><dd><code>{user.id}</code></dd>
             <dt>Role</dt><dd><span className={`badge badge--${user.role === "free" ? "free" : "premium"}`}>{user.role === "admin" ? "Admin" : user.role === "premium" ? "Premium" : "Free"}</span></dd>
+            {user.billing ? <><dt>Paket</dt><dd>{user.billing.plan_id} · {user.billing.expires_at ? `hingga ${formatDate(user.billing.expires_at)}` : "Lifetime"}</dd></> : null}
             <dt>Terdaftar</dt><dd>{formatDate(user.created_at)}</dd>
             <dt>Status</dt><dd><StatusBadge status={user.status} /></dd>
           </dl>
@@ -158,16 +159,16 @@ export function AccountDashboard({ initial }: { initial: MeResponse }) {
         <section className="docs-panel">
           <h2>API Usage</h2>
           <dl className="docs-kv">
-            <dt>Limit harian</dt><dd>{limit === null ? "Unlimited" : `${limit.toLocaleString("id-ID")} request`}</dd>
+            <dt>{quota?.period === "package" ? "Kuota total paket" : "Limit harian"}</dt><dd>{limit === null ? "Unlimited" : `${limit.toLocaleString("id-ID")} request`}</dd>
             <dt>Terpakai</dt><dd>{used.toLocaleString("id-ID")}</dd>
             <dt>Sisa</dt><dd>{quota?.remaining === null ? "Unlimited" : (quota?.remaining ?? 0).toLocaleString("id-ID")}</dd>
-            <dt>Reset</dt><dd>{formatDate(quota?.reset_at)} (UTC)</dd>
+            <dt>{quota?.period === "package" ? "Masa aktif" : "Reset"}</dt><dd>{quota?.period === "package" && !quota.reset_at ? "Lifetime" : `${formatDate(quota?.reset_at)} (UTC)`}</dd>
           </dl>
           <div className="dash-meter" role="img" aria-label={`Kuota terpakai ${percent}%`}>
             <span style={{ width: limit === null ? "0%" : `${percent}%` }} data-full={percent >= 100 || undefined} />
           </div>
           <p className="play-hint">
-            Kuota berlaku untuk seluruh API key di akun ini. Menambah key tidak menambah kuota. Reset mengikuti UTC.
+            {quota?.period === "package" ? "Kuota paket dipakai bersama seluruh API key dan tidak direset setiap hari. Paket baru bisa dibeli setelah kuota habis atau masa aktif selesai." : "Kuota berlaku untuk seluruh API key di akun ini. Menambah key tidak menambah kuota. Reset mengikuti UTC."}
           </p>
         </section>
       </div>

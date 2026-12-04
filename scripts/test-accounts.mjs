@@ -107,7 +107,7 @@ async function main() {
   const userJar = register.jar;
   created.userId = register.json?.user?.id ?? null;
   check("register sets a session cookie", Boolean(userJar.aomi_session));
-  check("registered role is user", register.json?.user?.role === "user");
+  check("registered role is free", register.json?.user?.role === "free");
 
   const duplicate = await request("/api/auth/register", { method: "POST", body: { ...user, username: `${user.username}x`.slice(0, 24) } });
   check("duplicate email is rejected", duplicate.status === 409, `status ${duplicate.status}`);

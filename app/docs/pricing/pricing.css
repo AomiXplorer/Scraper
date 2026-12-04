@@ -81,3 +81,33 @@
 @media (prefers-reduced-motion: reduce) { .pricing *, .pricing *::before, .pricing *::after { animation: none !important; transition: none !important; } .pricing .pricing-buy:hover svg, .pricing .pricing-buy:active { transform: none; } }
 
 .pricing .pricing-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.pricing button.pricing-buy { border: 0; width: 100%; cursor: pointer; font-family: inherit; }
+.pricing .pricing-buy:disabled { opacity: .55; cursor: wait; }
+.pricing button.pricing-text-link { border: 0; background: none; font-family: inherit; cursor: pointer; }
+.pricing .payment-dialog { width: min(460px, calc(100vw - 32px)); max-height: 90svh; margin: auto; padding: 26px; background: var(--color-paper); color: var(--color-ink); border: 1px solid var(--color-rule); border-radius: 10px; overflow: auto; overscroll-behavior: contain; box-shadow: 0 28px 90px #0004; animation: pricing-enter .22s ease both; }
+.pricing .payment-dialog::backdrop { background: #0b0d12a8; backdrop-filter: blur(5px); }
+.pricing .payment-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pricing .payment-head button { font: 26px/1 var(--font-body); color: var(--color-ink); background: none; border: 0; width: 36px; height: 36px; cursor: pointer; }
+.pricing .payment-state { font: 500 10px/1.5 var(--font-outlier); letter-spacing: .07em; color: var(--color-muted); margin-top: 18px; }
+.pricing .payment-state[data-paid="true"] { color: var(--color-accent); }
+.pricing .payment-dialog h2 { font: 600 27px/1.2 var(--font-body); letter-spacing: -.04em; margin-top: 8px; }
+.pricing .payment-intro { font-size: 12px; line-height: 1.8; color: var(--color-muted); margin-top: 12px; }
+.pricing .payment-summary { margin: 18px 0; font-size: 12px; }
+.pricing .payment-summary > div { display: flex; justify-content: space-between; gap: 14px; padding-block: 8px; }
+.pricing .payment-summary dt { color: var(--color-muted); }
+.pricing .payment-summary dd { margin: 0; font-weight: 600; text-align: right; }
+.pricing .payment-summary .payment-total { border-top: 1px solid var(--color-rule); padding-top: 14px; margin-top: 4px; font-size: 15px; }
+.pricing .payment-qr { background: white; padding: 14px; color: #293a35; border: 1px solid #e0e7e2; text-align: center; }
+.pricing .payment-qr img { display: block; width: min(100%, 264px); height: auto; margin: auto; }
+.pricing .payment-qr p { color: #465b53; margin-top: 8px; font-size: 10px; }
+.pricing .payment-timer { text-align: center; font: 500 11px/1.7 var(--font-outlier); margin-top: 14px; }
+.pricing .payment-note, .pricing .payment-reference { font-size: 11px; color: var(--color-muted); line-height: 1.8; margin-top: 14px; }
+.pricing .payment-reference { border-top: 1px solid var(--color-rule); padding-top: 14px; overflow-wrap: anywhere; }
+.pricing .payment-actions { display: grid; gap: 16px; margin-top: 18px; }
+.pricing .payment-error { font-size: 12px; line-height: 1.7; color: var(--color-ink); border-left: 2px solid #b36b66; padding-left: 12px; margin-top: 16px; }
+.pricing .payment-receipt > label { display: block; font-size: 12px; margin-bottom: 8px; }
+.pricing .payment-receipt input { width: 100%; padding: 12px; border: 1px solid var(--color-rule); background: var(--color-paper); color: var(--color-ink); font: 11px/1.5 var(--font-outlier); border-radius: 4px; }
+.pricing .payment-receipt > button { margin-top: 12px; }
+.pricing .payment-receipt > a { margin-top: 22px; }
+@media (prefers-reduced-motion: reduce) { .pricing .payment-dialog { animation: none; } }

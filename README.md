@@ -19,18 +19,69 @@ The platform has real accounts, not just an admin password:
 
 - Register and sign in at `/register` and `/login` (bcrypt, signed HttpOnly session, Redis-backed so it can be revoked).
 - `/dashboard` shows the account, the daily quota, every API key and the IP whitelist.
-- A user can only mint **Free** keys. **Premium** keys are issued by an admin from `/admin`, per key,
+- Users can mint **Free** keys. **Premium** keys are issued automatically after verified checkout or by an admin from `/admin`, per key,
   with an expiration (1/7/30/90/180/365 days, a custom date, or lifetime).
-- Access is decided by the key, never by the account: a Free key stays Free even when the same
-  account owns a Premium key.
-- Default quota is 100 requests per account per day, reset at 00:00 UTC, counted atomically in
-  Redis. Admins can raise it to 500/1.000/5.000, a custom value, or unlimited.
+- Premium access comes from a valid Premium key or the account's active Premium/Admin role.
+  A purchase applies one shared package quota across every key owned by that account.
+- Without an active purchased package, quota defaults to 100 requests per account per day,
+  reset at 00:00 UTC and counted atomically in Redis. Admin overrides remain supported.
+  Paid package quotas are total allowances over the package lifetime; they do not reset daily.
 - Endpoint access (`free`, `premium`, `limited`, `disabled`) is stored in Redis and edited from
   the admin panel, so no code change is needed to move an endpoint behind Premium.
 - Every request goes through one authorization path: `lib/accounts/access.ts`.
 
 Error contract for access: `401 INVALID_API_KEY`, `403 PREMIUM_REQUIRED` / `IP_NOT_ALLOWED` /
 `ACCOUNT_DISABLED`, `410 API_KEY_EXPIRED`, `429 DAILY_QUOTA_EXCEEDED`, `503 ENDPOINT_DISABLED`.
+
+## Automatic QRIS checkout
+
+`/docs/pricing` uses Felixpedia's documented deposit API. Customers must sign in.
+The source key belongs to the merchant account and is stored as a server-only
+`FELIXPEDIA_API_KEY` secret; `FELIXPEDIA_BASE_URL` defaults to
+`https://felixpedia.orderhostid.my.id`. The gateway credits its merchant account's
+deposit balance; payout management stays in the gateway's own dashboard.
+
+| Plan | Price (IDR) | Total requests | Duration after activation |
+| --- | ---: | ---: | --- |
+| Starter | 5,000 | 5,000 | 30 days |
+| Reguler | 10,000 | 10,000 | 30 days |
+| Bulanan | 15,000 | Unlimited | 30 days |
+| Lifetime | 30,000 | Unlimited | Lifetime |
+
+- `POST /api/billing/orders` accepts only `plan_id`. Prices and limits come from
+  the shared server catalogue. Pending checkouts are reused across tabs.
+- `GET /api/billing/orders` restores the account's pending invoice or receipt.
+- `GET /api/billing/orders/:id` returns only an invoice owned by the signed-in user.
+- `POST /api/billing/orders/:id` accepts only `action: "check"` or `"cancel"`.
+  Browser-supplied payment status, amount and deposit IDs are rejected.
+- The server calls the documented `/api/deposit/status` endpoint using its secret
+  and the deposit ID bound during invoice creation. Only an authenticated response
+  with `success: true` and `status: "success"` activates anything. Redirects, unknown
+  statuses, HTTP errors and mismatched creation amounts fail closed.
+- Checkout polls every 35 seconds while visible, respecting the source's 30-second
+  cooldown. Checks and failures are cached/locked across tabs. If checkout is closed,
+  the next account/session or key-authenticated API access also reconciles the pending
+  invoice. There is no undocumented webhook or background cron dependency; an idle
+  account with no open checkout is reconciled on its next access.
+- One Redis Lua transaction marks the invoice paid, grants Premium, attaches the
+  package and creates one Premium key with matching expiry. Repeated/concurrent
+  checks cannot duplicate keys or reset the package counter.
+- Starter/Reguler count total requests across all account keys. Purchased unlimited
+  plans still respect rate limits, endpoint permissions and per-endpoint limits.
+- At expiry, the role granted by payment becomes Free and the paid key expires.
+  Existing admin/manual Premium grants are preserved. A new package can be purchased
+  when the current package expires or its total quota is exhausted; packages are
+  not silently replaced while usable credit remains.
+- Receipts store the generated key encrypted with AES-256-GCM derived from
+  `ADMIN_SESSION_SECRET`. Only the receipt owner can retrieve it; revoked/rotated
+  keys are not exposed again. Rotating that encryption/session secret means the
+  customer may need to regenerate their key in Dashboard.
+
+`npm run test:billing` uses a local Redis/Lua fixture and a mocked gateway, never a
+live financial transaction. Install the test-only Python prerequisite first:
+`python3 -m pip install -r scripts/fixtures/requirements-billing.txt`.
+`billing-gateway.cjs` is a local-only integration-test preload and explicitly refuses
+real gateway configuration. Existing account tests should also use an isolated Redis.
 
 ## Kryzen AI models
 

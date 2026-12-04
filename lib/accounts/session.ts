@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { reconcileAccountBilling } from "@/lib/billing/service";
 import { cookies } from "next/headers";
 import { sessions, users } from "@/lib/accounts/store";
 import type { PublicUser, SessionRecord, UserRow } from "@/lib/accounts/types";
@@ -67,9 +68,10 @@ export async function currentSession(): Promise<{ record: SessionRecord; user: U
   if (!id) return null;
   const record = await sessions.get(id);
   if (!record) return null;
-  const user = await users.findById(record.user_id);
+  let user = await users.findById(record.user_id);
   if (!user || user.status !== "active") return null;
-  return { record, user };
+  if (await reconcileAccountBilling(user)) user = await users.findById(record.user_id);
+  return user && user.status === "active" ? { record, user } : null;
 }
 
 export async function currentUser(): Promise<PublicUser | null> {

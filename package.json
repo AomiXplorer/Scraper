@@ -13,13 +13,14 @@
     "predev": "node scripts/sync-scrapers.mjs",
     "scrapers:sync": "node scripts/sync-scrapers.mjs",
     "test:security": "node scripts/test-security.mjs",
-    "test:upload": "node --import tsx scripts/test-scraper-upload.mjs",
-    "test:admin": "node --import tsx scripts/test-admin-login.mjs",
+    "test:upload": "node --conditions react-server --import tsx scripts/test-scraper-upload.mjs",
+    "test:admin": "node --conditions react-server --import tsx scripts/test-admin-login.mjs",
     "test:rest": "node --conditions react-server --import tsx scripts/test-rest-api.mjs",
     "test:verification": "node --conditions react-server --import tsx scripts/test-verification.mjs",
     "test:accounts": "node scripts/test-accounts.mjs",
     "test:fallback": "node --conditions react-server --import tsx scripts/test-downloader-fallback.mjs && node --conditions react-server --import tsx scripts/test-downloader-fallback.mjs --no-sanka",
-    "test:ai": "node --conditions react-server --import tsx scripts/test-kryzen-ai.mjs"
+    "test:ai": "node --conditions react-server --import tsx scripts/test-kryzen-ai.mjs",
+    "test:billing": "node --conditions react-server --import tsx scripts/test-billing.mjs"
   },
   "dependencies": {
     "@coflyn/scrapr": "^1.4.1",

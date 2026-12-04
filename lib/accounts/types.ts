@@ -3,6 +3,8 @@
  * Stored in Upstash Redis under the existing `scr:` namespace.
  */
 
+import type { BillingEntitlement } from "@/lib/billing/types";
+
 export type UserRole = "free" | "premium" | "admin";
 
 export const USER_ROLES: readonly UserRole[] = ["free", "premium", "admin"] as const;
@@ -43,6 +45,8 @@ export interface UserRow {
   last_login_at: string | null;
   /** Set when an env super-admin promoted or demoted the account. */
   role_updated_at?: string | null;
+  billing?: BillingEntitlement;
+  billing_pending_order_id?: string;
 }
 
 export type PublicUser = Omit<UserRow, "password_hash" | "username_lower" | "email_lower">;
@@ -111,7 +115,8 @@ export interface QuotaSnapshot {
   limit: number | null;
   used: number;
   remaining: number | null;
-  reset_at: string;
+  reset_at: string | null;
+  period?: "day" | "package";
 }
 
 export interface AccessGrant {
