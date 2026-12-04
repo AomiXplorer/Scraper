@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ThemeToggle } from "./theme-toggle";
 import { SiteMenu } from "./site-menu";
 
 export function SiteNav({ current }: { current?: "docs" | "playground" | "scraper" | "home" }) {
@@ -13,6 +14,7 @@ export function SiteNav({ current }: { current?: "docs" | "playground" | "scrape
           <Link href="/scraper" className={current === "playground" || current === "scraper" ? "nav__link is-current" : "nav__link"}>Scraper</Link>
         </nav>
         <div className="nav__actions"><Link href="/docs" className="key key--primary key--s nav__action">API Docs</Link>
+          <ThemeToggle />
           <SiteMenu />
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DeleteScraperDialog } from "./delete-scraper-dialog";
 
 interface ScraperItem {
   id?: string;
@@ -10,6 +11,7 @@ interface ScraperItem {
   endpoints: { id: string; path: string }[];
   active: boolean;
   origin: "repo" | "database";
+  loadError?: string;
 }
 
 interface KeyRow {
@@ -56,6 +58,7 @@ interface State {
 type Tab = "overview" | "scrapers" | "keys" | "requests" | "errors";
 
 export function AdminDashboard() {
+  const [deleteTarget, setDeleteTarget] = useState<ScraperItem | null>(null);
   const [state, setState] = useState<State | null>(null);
   const [tab, setTab] = useState<Tab>("overview");
   const [message, setMessage] = useState<string | null>(null);
@@ -190,9 +193,14 @@ export function AdminDashboard() {
         </div>
       ) : null}
 
+      {deleteTarget ? <DeleteScraperDialog target={deleteTarget} onClose={() => setDeleteTarget(null)} onDeleted={() => {
+        const target = deleteTarget; setDeleteTarget(null); setMessage(`${target.meta.name} berhasil dihapus.`); setError(null);
+        setState(current => current ? { ...current, scrapers: current.scrapers.filter(item => !(item.origin === "database" && item.id === target.id)) } : current);
+        void load().catch(() => setError("Scraper sudah dihapus, tetapi daftar belum berhasil dimuat ulang."));
+      }} /> : null}
       {tab === "scrapers" ? (
         <div>
-          <table className="table">
+          <div className="admin-scraper-table" role="region" aria-label="Daftar scraper" tabIndex={0}><table className="table">
             <thead>
               <tr>
                 <th>Scraper</th>
@@ -206,7 +214,7 @@ export function AdminDashboard() {
             <tbody>
               {state.scrapers.map((scraper) => (
                 <tr key={`${scraper.slug}-${scraper.version}`}>
-                  <td>{scraper.meta.name}</td>
+                  <td>{scraper.meta.name}{scraper.loadError ? <p className="small">{scraper.loadError}</p> : null}</td>
                   <td className="mono">
                     /{scraper.slug}/{scraper.version}
                   </td>
@@ -216,9 +224,10 @@ export function AdminDashboard() {
                     <span className={scraper.active ? "chip chip--accent" : "chip"}>{scraper.active ? "active" : "off"}</span>
                   </td>
                   <td>
-                    <button
+<div className="admin-scraper-actions">                    <button
                       type="button"
                       className="copy"
+                      disabled={scraper.origin !== "database" || !scraper.id || Boolean(scraper.loadError)}
                       onClick={async () => {
                         if (scraper.origin !== "database") {
                           setError("Repository scrapers are switched in scrapers/manifest.json, not here.");
@@ -239,12 +248,12 @@ export function AdminDashboard() {
                       }}
                     >
                       {scraper.active ? "Turn off" : "Turn on"}
-                    </button>
+                    </button>{scraper.origin === "database" && scraper.id ? <button type="button" className="copy admin-delete-action" onClick={() => setDeleteTarget(scraper)} aria-label={`Hapus ${scraper.meta.name}`}>Hapus</button> : <span className="small">Bawaan repo</span>}</div>
                   </td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
 
           <h2 style={{ fontSize: "var(--text-title)", marginTop: "var(--space-2xl)" }}>Add a scraper</h2>
           <form

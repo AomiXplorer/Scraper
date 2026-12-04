@@ -17,7 +17,8 @@ export function TypeGarden() {
     const element = host.current, root = element?.closest<HTMLElement>(".landing");
     if (!element || !root || canvases.current.length !== LINES.length || canvases.current.some(canvas => !canvas?.getContext("2d"))) return;
     const css = getComputedStyle(element), read = (key: string) => css.getPropertyValue(key).trim();
-    const palette = { red: read("--garden-flower"), blue: read("--garden-stem"), line: read("--garden-detail"), text: read("--garden-text"), vein: read("--garden-vein") };
+    const readPalette = () => ({ red: read("--garden-flower"), blue: read("--garden-stem"), line: read("--garden-detail"), text: read("--garden-text"), vein: read("--garden-vein") });
+    const palette = readPalette();
     const gardens = canvases.current.map((canvas, index) => {
       const garden = new GardenEngine(canvas!, palette, read("--font-garden"), { layoutText: LINES[index], maxDpr: innerWidth < 700 ? 1.5 : 2 });
       garden.props.density = .48; return garden;
@@ -58,13 +59,15 @@ export function TypeGarden() {
     const resize = new ResizeObserver(() => { gardens.forEach(garden => { garden.resize(); garden.tick(33, reduced); }); wake(); }); resize.observe(element);
     const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); else stop(); }); io.observe(element);
     const mutation = new MutationObserver(() => { if (root.dataset.splash !== "ready") stop(); else wake(); }); mutation.observe(root, { attributes: true, attributeFilter: ["data-splash"] });
+    const theme = new MutationObserver(() => { const colors = readPalette(); gardens.forEach(garden => { garden.colors = colors; garden.tick(33, reduced); }); });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const preference = () => { reduced = media.matches; stop(); if (reduced) drawStatic(); else { elapsed = 0; letters = [-1, -1]; currentCycle = 0; currentPhase = "waiting"; setCycle(0); gardens.forEach(garden => garden.setText("", true)); setCounts([0, 0]); setPhase("waiting"); wake(); } };
     const visibility = () => { if (document.hidden) stop(); else wake(); };
     media.addEventListener("change", preference); document.addEventListener("visibilitychange", visibility);
     document.fonts.ready.then(() => { if (!disposed) gardens.forEach(garden => { garden.cache = {}; garden.layout(true); garden.tick(33, reduced); }); });
     if (reduced) drawStatic(); else { gardens.forEach(garden => garden.setText("")); setCounts([0, 0]); setPhase("waiting"); }
     setReady(true); wake();
-    return () => { disposed = true; stop(); resize.disconnect(); io.disconnect(); mutation.disconnect(); media.removeEventListener("change", preference); document.removeEventListener("visibilitychange", visibility); };
+    return () => { disposed = true; stop(); resize.disconnect(); io.disconnect(); mutation.disconnect(); theme.disconnect(); media.removeEventListener("change", preference); document.removeEventListener("visibilitychange", visibility); };
   }, []);
   return <h1 id="hero-title" className="garden-headline" ref={host} data-phase={phase} data-cycle={cycle} data-first={counts[0]} data-second={counts[1]}>
     <span className="sr-only">Explore data. Build something.</span>

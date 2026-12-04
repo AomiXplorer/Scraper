@@ -21,12 +21,30 @@ export async function GET(): Promise<Response> {
   try {
     await requireAdmin();
     const scrapers = await listScrapers();
+    let dbError: string | null = null;
+    if (dbEnabled) {
+      try {
+        // Keep broken uploads manageable even when the registry cannot load them.
+        const rows = await db.scrapers.list();
+        for (const row of rows) {
+          if (scrapers.some(item => item.origin === "database" && item.id === row.id)) continue;
+          scrapers.push({
+            id: row.id, slug: row.slug, version: row.version,
+            meta: { slug: row.slug, version: row.version, name: row.name, description: row.description || "" },
+            endpoints: Array.isArray(row.endpoints) ? row.endpoints : [],
+            active: row.active, origin: "database",
+            loadError: "Modul tidak dapat dimuat. Unggahan ini tetap bisa dihapus.",
+          } as typeof scrapers[number]);
+        }
+      } catch (error) {
+        dbError = (error as Error).message;
+      }
+    }
 
     let keys: unknown[] = [];
     let requests: unknown[] = [];
     let errors: unknown[] = [];
     let daily: { date: string; total: number; error: number; bySource: Record<string, number> }[] = [];
-    let dbError: string | null = null;
 
     if (dbEnabled) {
       try {

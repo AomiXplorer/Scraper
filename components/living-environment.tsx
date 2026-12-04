@@ -40,10 +40,12 @@ export function LivingEnvironment() {
       const sculpture = new THREE.Group(); scene.add(sculpture);
       const sheetGeometry = geometry(new THREE.BoxGeometry(1.15, 3.2, .045));
       const edgeGeometry = geometry(new THREE.EdgesGeometry(sheetGeometry));
+      const repaint: (() => void)[] = [];
       const sheets = Array.from({ length: 3 }, (_, n) => {
         const hue = color(n === 0 ? "--anime-rose" : n === 1 ? "--anime-cyan" : "--anime-mint");
         const face = material(new THREE.MeshStandardMaterial({ color: hue, transparent: true, opacity: .24, roughness: .75, metalness: .05, depthWrite: false }));
         const edge = material(new THREE.LineBasicMaterial({ color: color(n === 0 ? "--anime-rose-ink" : n === 1 ? "--anime-lilac" : "--anime-accent-ink"), transparent: true, opacity: .24 }));
+        repaint.push(() => { face.color.copy(color(n === 0 ? "--anime-rose" : n === 1 ? "--anime-cyan" : "--anime-mint")); edge.color.copy(color(n === 0 ? "--anime-rose-ink" : n === 1 ? "--anime-lilac" : "--anime-accent-ink")); face.opacity = document.documentElement.dataset.theme === "dark" ? .13 : .24; });
         const group = new THREE.Group(); group.add(new THREE.Mesh(sheetGeometry, face), new THREE.LineSegments(edgeGeometry, edge));
         group.position.set((n - 1) * .94, 0, n === 1 ? .45 : 0); group.rotation.y = (n - 1) * -.65;
         sculpture.add(group); return group;
@@ -103,14 +105,16 @@ export function LivingEnvironment() {
       const contextLost = (event: Event) => { event.preventDefault(); lost = true; stop(); element.dataset.state = "fallback"; };
       const resize = new ResizeObserver(fit); resize.observe(element); resize.observe(page);
       const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; visibility(); }); observer.observe(page);
+      const theme = new MutationObserver(() => { repaint.forEach(update => update()); dustMaterial.color.copy(color("--anime-accent-ink")); wake(); });
+      theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
       const mutation = new MutationObserver(visibility); mutation.observe(page, { attributes: true, attributeFilter: ["data-splash"] });
       window.addEventListener("scroll", scroll, { passive: true }); window.addEventListener("pointermove", move, { passive: true }); document.documentElement.addEventListener("pointerleave", leave);
       document.addEventListener("visibilitychange", visibility); media.addEventListener("change", preference); canvas.addEventListener("webglcontextlost", contextLost);
       cleanup = () => {
-        stop(); resize.disconnect(); observer.disconnect(); mutation.disconnect(); window.removeEventListener("scroll", scroll); window.removeEventListener("pointermove", move); document.documentElement.removeEventListener("pointerleave", leave);
+        stop(); resize.disconnect(); observer.disconnect(); mutation.disconnect(); theme.disconnect(); window.removeEventListener("scroll", scroll); window.removeEventListener("pointermove", move); document.documentElement.removeEventListener("pointerleave", leave);
         document.removeEventListener("visibilitychange", visibility); media.removeEventListener("change", preference); canvas.removeEventListener("webglcontextlost", contextLost); release(); page.style.removeProperty("--mascot-x"); page.style.removeProperty("--mascot-y");
       };
-      fit(); wake();
+      repaint.forEach(update => update()); fit(); wake();
     }
     const start = () => { initialize().catch(() => { cleanup(); mount!.dataset.state = "fallback"; }); };
     const preference = () => { if (!media.matches) start(); };

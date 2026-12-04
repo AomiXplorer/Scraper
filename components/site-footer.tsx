@@ -59,6 +59,10 @@ export function SiteFooter({ scrapers }: { scrapers: RegisteredScraper[] }) {
           </ul>
         </nav>
       </div>
+      <div className="container footer__credit">
+        <p>Dibuat oleh <Link href="/#about">Aomi</Link></p>
+        <a href="https://whatsapp.com/channel/0029Vb8AgskLY6dCvnTjxU3c" target="_blank" rel="noopener noreferrer">Saluran WhatsApp <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg></a>
+      </div>
     </footer>
   );
 }

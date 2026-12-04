@@ -4,7 +4,7 @@ Aomi is a Scraping & REST API platform. Its identity is light, restrained, anime
 
 ## Palette and typography
 
-The shared source of truth is `app/community.css`. Every route, navigation, splash, form, code view and the supporting Three.js environment follows the owner's milk/mint palette: background #F5F8F5, surface #E7F2ED, raised surface #DCEBE3, text #25322F. Pastel mint #A9E2D5 and pink #E8B7C8 echo the mascot's clothing. Use these pale accents as fills and artwork; functional text uses darker green #31675B, teal #306B70 and rose #8E4F65. Muted text #526B63 and field borders #6C8378 meet contrast requirements. The page is light by default, with no dark-theme initialization or unrelated theme toggle.
+The shared source of truth is `app/community.css`. Every route, navigation, splash, form, code view and the supporting Three.js environment follows the owner's milk/mint palette: background #F5F8F5, surface #E7F2ED, raised surface #DCEBE3, text #25322F. Pastel mint #A9E2D5 and pink #E8B7C8 echo the mascot's clothing. Use these pale accents as fills and artwork; functional text uses darker green #31675B, teal #306B70 and rose #8E4F65. Muted text #526B63 and field borders #6C8378 meet contrast requirements. The page is light by default. An explicit navigation toggle offers the charcoal palette and saves the preference in localStorage. It does not infer a dark default from the operating system. The Garden canvas and Three.js materials read the same theme tokens and repaint when the choice changes.
 
 Bricolage Grotesque 400–700 carries display headings. Nunito Sans carries interface and body copy. JetBrains Mono is a code-only outlier. Headings use a single colour and clear scale: hero 38–64px, sections 30–42px, body 16–17px, interface labels 12–14px. Marketing content caps at 1160px; the application shell caps at 1248px.
 
@@ -30,6 +30,14 @@ The workbench calls the existing GET `/api/v1/games/family100` only when clicked
 
 `LivingEnvironment` is one fixed viewport scene that remains through the full page and footer. Three softly lit translucent pastel sheets with readable green/rose edges and a few mint/pink facets change position, rotation, depth, scale and folding angle along a scroll path. The original character stays a DOM image. A small star field supplies depth without rings. Scroll progress is smoothed and responds in both directions. Rendering settles once the scene reaches its target, wakes on scrolling/pointer input, and pauses while the tab is hidden. DPR caps at 1/1.5 and rendering at 24/30fps. Reduced motion uses a static CSS environment. WebGL errors/context loss expose the fallback. Dispose geometries, materials, observers, listeners, RAF and renderer on unmount. Do not stop the scene just because the hero leaves the viewport: full-page scroll choreography is an explicitly preserved feature.
 
-The brand splash is a separate centered wordmark, a small supporting original character and a resource-driven indicator. It waits only for the hero image and fonts, has no minimum intro time, and fails open after 2.2s. It appears on every homepage mount/refresh, with no session storage or skip button. Reduced motion bypasses it; no JavaScript leaves content available with an automatic short CSS fade. Readiness restores content interactivity before the 180ms exit ends.
+The brand splash is a separate centered wordmark, a small supporting original character and a resource-driven indicator. It tracks the hero image and fonts, keeps the opening readable for 1.4s even on a warm cache, and fails open after 2.2s. This short minimum fixes the flash reported by the owner; it is not a long intro. It appears on every homepage mount/refresh, with no session storage or skip button. Reduced motion bypasses it; no JavaScript leaves content available with an automatic short CSS fade. Readiness restores content interactivity before the 180ms exit ends.
 
 One small section reveal uses visible-by-default content. No smooth scrolling or spatial motion under reduced motion.
+
+## API documentation and management
+
+The 271 REST references remain intact. The overview uses horizontally scrollable category filters and endpoint rows. Opening a row reveals a native modal drawer (bottom sheet on mobile) with request, parameter and response tabs. Previous/next controls move within the filtered results. Escape and backdrop dismiss it, focus returns to the row, pending requests abort on unmount, and standalone reference links remain available. Respect reduced motion. Never imply an unconfigured provider is healthy.
+
+Admin deletion applies to database uploads, including broken modules, and requires a named confirmation. The authenticated DELETE removes stored source and metadata and clears module/run caches. Repository modules remain managed in the repository. Tests use isolated local Redis records, never production data.
+
+The shared footer credits “Dibuat oleh Aomi” and links to the owner’s WhatsApp channel.

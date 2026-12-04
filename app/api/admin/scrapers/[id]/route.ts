@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { db, dbEnabled } from "@/lib/db";
-import { deleteScraperSource } from "@/lib/storage";
+import { clearRunCache } from "@/lib/runner";
 import { clearModuleCache } from "@/lib/registry";
 import { ApiError } from "@/lib/scraper/errors";
 
@@ -46,9 +46,10 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
     const rows = await db.scrapers.list();
     const row = rows.find((item) => item.id === id);
 
-    if (row?.source_path) await deleteScraperSource(row.source_path).catch(() => undefined);
+    if (!row) throw new ApiError("NOT_FOUND", "Scraper unggahan tidak ditemukan.");
     await db.scrapers.remove(id);
-    if (row) clearModuleCache(row.slug, row.version);
+    clearModuleCache(row.slug, row.version);
+    clearRunCache();
     await db.audit("scraper.delete", { id, slug: row?.slug }).catch(() => undefined);
 
     return Response.json({ ok: true });

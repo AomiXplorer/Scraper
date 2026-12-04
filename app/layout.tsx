@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Nunito_Sans, JetBrains_Mono, Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 import "./community.css";
@@ -36,8 +37,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" data-scroll-behavior="smooth" className={`${title.variable} ${community.variable} ${mono.variable}`}>
+    <html lang="id" suppressHydrationWarning data-scroll-behavior="smooth" className={`${title.variable} ${community.variable} ${mono.variable}`}>
       <body className="anime-theme">
+        <Script id="aomi-theme-init" strategy="beforeInteractive">{`try{document.documentElement.dataset.theme=localStorage.getItem('aomi-theme')==='dark'?'dark':'light'}catch{document.documentElement.dataset.theme='light'}`}</Script>
         <a className="skip-link" href="#main">
           Lewati ke konten
         </a>

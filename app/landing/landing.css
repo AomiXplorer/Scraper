@@ -99,7 +99,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 100px; }
 .landing .footer__line { font-size: 13px; color: var(--anime-muted); }
 
 .intro-splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: var(--anime-night); color: var(--anime-ink); pointer-events: none; }
-.intro-splash[data-phase="pending"] { animation: splash-fail-open 350ms ease-out forwards; }
+.intro-splash[data-phase="pending"] { animation: splash-fail-open 180ms ease-out 1600ms forwards; }
 .intro-splash[data-phase="loading"] { pointer-events: auto; }
 .intro-splash[data-phase="loading"] .intro-splash__identity { animation: aomi-brand-in 240ms ease-out both; }
 .intro-splash[data-phase="leaving"] { opacity: 0; transition: opacity 180ms ease-out; }
