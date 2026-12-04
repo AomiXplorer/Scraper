@@ -21,7 +21,7 @@ export function IntroSplash() {
     const finish = () => {
       if (disposed || closed) return;
       closed = true; setProgress(100); setPhase("leaving"); restore();
-      exit = window.setTimeout(() => { if (!disposed) setPhase("done"); }, 180);
+      exit = window.setTimeout(() => { if (!disposed) setPhase("done"); }, 360);
     };
     const complete = () => {
       if (disposed || closed) return;

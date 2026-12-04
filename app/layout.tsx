@@ -15,23 +15,26 @@ const mono = JetBrains_Mono({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://scraper.aznime.com";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://vierraapi.my.id";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Aomi — Scraping & REST API",
-    template: "%s | Aomi",
+    default: "Vierra & Aomi",
+    template: "%s | Vierra & Aomi",
   },
   description:
-    "Kumpulan scraper dan REST API untuk berbagai sumber. Jelajahi dokumentasi, coba request langsung, dan bangun integrasi bersama Aomi.",
+    "Eksplorasi data bersama Vierra & Aomi. Akses ratusan REST API, jalankan scraper, dan bangun integrasi untuk aplikasi serta bot Node.js dalam satu ruang.",
   openGraph: {
-    title: "Aomi",
-    description: "Scraping, REST API, dan ruang untuk bereksperimen bersama Aomi.",
+    title: "Vierra & Aomi",
+    description: "Ratusan REST API dan scraper untuk ide berikutnya. Jelajahi data, coba request, dan bangun integrasi bersama Vierra & Aomi.",
     url: siteUrl,
-    siteName: "Aomi",
+    siteName: "Vierra & Aomi",
     type: "website",
+    locale: "id_ID",
+    images: [{ url: "/social/vierra-aomi-share.jpg", width: 1200, height: 630, alt: "Vierra & Aomi — Scraping & REST API, dengan maskot Aomi berpakaian mint" }],
   },
+  twitter: { card: "summary_large_image", title: "Vierra & Aomi", description: "Ratusan REST API dan scraper untuk aplikasi, bot, dan ide berikutnya.", images: ["/social/vierra-aomi-share.jpg"] },
   robots: { index: true, follow: true },
 };
 

@@ -21,7 +21,7 @@ export default async function AdminPage() {
             <p>Rapikan scraper, kelola akses, dan biarkan ide barumu tumbuh.</p>
             <figure className="admin-entry__mascot" aria-hidden="true"><div className="admin-entry__frame" /><Image src="/mascot/aomi-complete.webp" alt="" width={1024} height={1536} sizes="(max-width: 640px) 100px, 320px" priority /><figcaption>Aomi di sini. Kita lanjut?</figcaption></figure>
           </div>
-          <AdminLogin configured={adminConfigured()} />
+          <AdminLogin configured={adminConfigured()} siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || ""} />
         </div>
       </main>}
     </>

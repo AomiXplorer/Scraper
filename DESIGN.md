@@ -30,7 +30,7 @@ The workbench calls the existing GET `/api/v1/games/family100` only when clicked
 
 `LivingEnvironment` is one fixed viewport scene that remains through the full page and footer. Three softly lit translucent pastel sheets with readable green/rose edges and a few mint/pink facets change position, rotation, depth, scale and folding angle along a scroll path. The original character stays a DOM image. A small star field supplies depth without rings. Scroll progress is smoothed and responds in both directions. Rendering settles once the scene reaches its target, wakes on scrolling/pointer input, and pauses while the tab is hidden. DPR caps at 1/1.5 and rendering at 24/30fps. Reduced motion uses a static CSS environment. WebGL errors/context loss expose the fallback. Dispose geometries, materials, observers, listeners, RAF and renderer on unmount. Do not stop the scene just because the hero leaves the viewport: full-page scroll choreography is an explicitly preserved feature.
 
-The brand splash is a separate centered wordmark, a small supporting original character and a resource-driven indicator. It tracks the hero image and fonts, keeps the opening readable for 1.4s even on a warm cache, and fails open after 2.2s. This short minimum fixes the flash reported by the owner; it is not a long intro. It appears on every homepage mount/refresh, with no session storage or skip button. Reduced motion bypasses it; no JavaScript leaves content available with an automatic short CSS fade. Readiness restores content interactivity before the 180ms exit ends.
+The brand splash is a separate centered wordmark, a small supporting original character and a resource-driven indicator. It tracks the hero image and fonts, keeps the opening readable for 1.4s even on a warm cache, and fails open after 2.2s. This short minimum fixes the flash reported by the owner; it is not a long intro. It appears on every homepage mount/refresh, with no session storage or skip button. Reduced motion bypasses it; no JavaScript leaves content available with an automatic short CSS fade. Readiness restores content interactivity before the 360ms cross-fade ends.
 
 One small section reveal uses visible-by-default content. No smooth scrolling or spatial motion under reduced motion.
 
@@ -41,3 +41,9 @@ The 271 REST references remain intact. The overview uses horizontally scrollable
 Admin deletion applies to database uploads, including broken modules, and requires a named confirmation. The authenticated DELETE removes stored source and metadata and clears module/run caches. Repository modules remain managed in the repository. Tests use isolated local Redis records, never production data.
 
 The shared footer credits “Dibuat oleh Aomi” and links to the owner’s WhatsApp channel.
+
+## Vierra & Aomi production identity
+
+Document title: Vierra & Aomi. Canonical origin: https://vierraapi.my.id. The mascot social banner is public/social/vierra-aomi-share.jpg, 1200×630. Splash readiness now cross-fades into staggered hero/navigation entrances; preserve Garden and scroll-driven Three.js. Reduced motion bypasses entrance movement.
+
+Turnstile appears only on admin login and Docs entry. The landing stays open, including its API request example. The gate uses the same light/dark tokens and adapts the widget to compact widths. No CAPTCHA applies to REST routes. Docs are excluded from indexing because entry requires verification; the sitemap contains public canonical routes.

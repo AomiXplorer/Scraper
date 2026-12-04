@@ -199,3 +199,16 @@ html[data-theme="dark"] .anime-theme { color-scheme: dark; }
 @media (max-width: 39.99rem) { .theme-toggle { padding: 8px; } .theme-toggle span { display: none; } }
 
 html { scrollbar-gutter: stable; }
+
+.human-verification { width: 100%; min-width: 0; margin-block: 20px; }
+.human-verification__widget { min-height: 65px; width: 100%; }
+.human-verification > p, .human-verification noscript { font-size: 13px; line-height: 1.65; color: var(--color-error); margin-top: 12px; }
+.docs-verification { max-width: 480px; padding-block: clamp(48px, 8vw, 96px); margin-inline: auto; }
+.docs-verification > img { margin-bottom: 28px; }
+.docs-verification__eyebrow { color: var(--color-accent); font: 500 11px/1.6 var(--font-outlier); letter-spacing: .08em; }
+.docs-verification h1 { margin-top: 16px; font: 500 clamp(30px, 5vw, 42px)/1.2 var(--font-display); letter-spacing: -.03em; }
+.docs-verification > p:not(.docs-verification__eyebrow) { color: var(--color-ink-2); font-size: 15px; line-height: 1.8; margin-top: 24px; }
+.docs-verification form { margin-block: 28px; }
+.docs-verification form .key { margin-top: 12px; }
+.docs-verification .docs-verification__note { font-size: 13px !important; color: var(--color-muted) !important; border-top: 1px solid var(--color-rule); padding-top: 24px; }
+.docs-verification > a { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; color: var(--color-accent); font-size: 13px; text-underline-offset: 4px; }

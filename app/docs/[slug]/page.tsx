@@ -29,7 +29,7 @@ export default async function ScraperPage({ params }: PageProps) {
 
   if (!scraper || !scraper.active) notFound();
 
-  const base = `https://scraper.aznime.com/${scraper.slug}/${scraper.version}`;
+  const base = `https://vierraapi.my.id/${scraper.slug}/${scraper.version}`;
 
   return (
     <article className="prose">

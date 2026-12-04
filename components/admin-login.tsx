@@ -2,28 +2,30 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { HumanVerification } from "./human-verification";
 
-export function AdminLogin({ configured }: { configured: boolean }) {
+export function AdminLogin({ configured, siteKey }: { configured: boolean; siteKey: string }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [token, setToken] = useState(""), [attempt, setAttempt] = useState(0);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !token) return;
     setBusy(true); setError(null);
     try {
       const response = await fetch("/api/admin/login", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ username: username.trim(), password }),
+        body: JSON.stringify({ username: username.trim(), password, token }), signal: AbortSignal.timeout(15000),
       });
       const body = (await response.json()) as { ok: boolean; error?: string };
       if (!response.ok || !body.ok) { setError(body.error ?? "Belum bisa masuk. Coba lagi."); return; }
       window.location.reload();
     } catch { setError("Belum terhubung. Periksa koneksimu, lalu coba lagi."); }
-    finally { setBusy(false); }
+    finally { setToken(""); setAttempt(n => n + 1); setBusy(false); }
   }
 
   return (
@@ -47,8 +49,9 @@ export function AdminLogin({ configured }: { configured: boolean }) {
             </button>
           </div>
         </div>
+        <HumanVerification key={attempt} siteKey={siteKey} action="admin_login" onToken={setToken} />
         <div className="admin-login__feedback">{error ? <p id="login-error" role="alert">{error}</p> : null}</div>
-        <button type="submit" className="key key--primary admin-login__submit" disabled={busy || !username.trim() || !password}>{busy ? "Memeriksa…" : "Masuk ke dashboard"}</button>
+        <button type="submit" className="key key--primary admin-login__submit" disabled={busy || !username.trim() || !password || !token}>{busy ? "Memeriksa…" : "Masuk ke dashboard"}</button>
         <p id="login-help" className="admin-login__help">Ruang ini khusus untuk pengelola Aomi.</p>
       </form> : <p className="notice notice--error" role="status">Ruang admin belum siap. Pengelola perlu menyelesaikan pengaturan akses terlebih dahulu.</p>}
       <Link className="admin-login__back" href="/">Kembali ke beranda</Link>

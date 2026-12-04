@@ -36,7 +36,7 @@ export function LandingRequest() {
     <div className="request-workbench" data-kind="product">
       <div className="request-workbench__heading"><h3>Request pertama kamu</h3><span>Games / Family 100</span></div>
       <div className="request-workbench__route"><span>GET</span><code>{endpoint}</code></div>
-      <div className="request-workbench__command"><code><span>curl</span> {`"https://scraper.aznime.com${endpoint}"`}</code></div>
+      <div className="request-workbench__command"><code><span>curl</span> {`"https://vierraapi.my.id${endpoint}"`}</code></div>
       <div className="request-workbench__actions">
         <button className="key key--primary" type="button" onClick={request} disabled={busy} aria-busy={busy}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>{busy ? "Mengirim request…" : "Kirim request"}</button>
         {busy && <button type="button" className="request-cancel" onClick={() => controller.current?.abort()}>Batalkan</button>}

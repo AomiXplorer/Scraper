@@ -102,7 +102,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 100px; }
 .intro-splash[data-phase="pending"] { animation: splash-fail-open 180ms ease-out 1600ms forwards; }
 .intro-splash[data-phase="loading"] { pointer-events: auto; }
 .intro-splash[data-phase="loading"] .intro-splash__identity { animation: aomi-brand-in 240ms ease-out both; }
-.intro-splash[data-phase="leaving"] { opacity: 0; transition: opacity 180ms ease-out; }
+.intro-splash[data-phase="leaving"] { opacity: 0; transition: opacity 360ms ease-out; }
 .intro-splash__identity { position: relative; width: 260px; text-align: center; }
 .intro-splash__word { font: 500 64px/1 var(--font-display); letter-spacing: -.05em; padding-top: 72px; }
 .intro-splash__word img { width: 48px; height: 48px; display: inline-block; margin-right: 12px; vertical-align: baseline; }
@@ -195,4 +195,17 @@ html { scroll-behavior: smooth; scroll-padding-top: 100px; }
 @media (max-width: 47.99rem) {
   .garden-headline__line { height: 104px; }
   .garden-headline__fallback { font-size: clamp(26px, 7.5vw, 36px); }
+}
+
+/* The opening cross-fades into a short stagger, rather than uncovering a static hero. */
+.landing[data-splash="loading"] :is(.nav, .aomi-hero__copy, .aomi-art, .aomi-hero__foot, .living-environment) { opacity: 0; }
+.landing[data-splash="ready"] .nav { animation: landing-enter 320ms ease-out both; }
+.landing[data-splash="ready"] .aomi-hero__copy { animation: landing-enter 460ms cubic-bezier(.2,.7,.2,1) 60ms both; }
+.landing[data-splash="ready"] .aomi-art { animation: landing-enter 500ms cubic-bezier(.2,.7,.2,1) 120ms both; }
+.landing[data-splash="ready"] .aomi-hero__foot { animation: landing-enter 400ms ease-out 160ms both; }
+.landing[data-splash="ready"] .living-environment { animation: landing-environment-enter 500ms ease-out both; }
+@keyframes landing-enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes landing-environment-enter { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .landing[data-splash] :is(.nav, .aomi-hero__copy, .aomi-art, .aomi-hero__foot, .living-environment) { opacity: 1; animation: none; transform: none; }
 }

@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(): Promise<Response> {
   const scrapers = await getActiveScrapers();
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://scraper.aznime.com";
+  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://vierraapi.my.id";
 
   return Response.json(
     {

@@ -5,12 +5,12 @@ documentation, an API playground, an admin dashboard and an API key system. Buil
 Next.js route handlers on the Node runtime, deployed to Vercel, with Upstash Redis for
 keys, logs and uploaded sources.
 
-Live: https://scraper.aznime.com
+Live: https://vierraapi.my.id
 
 ```
-GET https://scraper.aznime.com/anilist/v1/home
-GET https://scraper.aznime.com/anilist/v1/search?q=naruto
-GET https://scraper.aznime.com/mangadex/v1/latest?limit=6
+GET https://vierraapi.my.id/anilist/v1/home
+GET https://vierraapi.my.id/anilist/v1/search?q=naruto
+GET https://vierraapi.my.id/mangadex/v1/latest?limit=6
 ```
 
 ## What it actually does
@@ -155,7 +155,7 @@ The bot is a separate CommonJS project and never runs scraper code. One client m
 const axios = require("axios");
 
 const api = axios.create({
-  baseURL: "https://scraper.aznime.com",
+  baseURL: "https://vierraapi.my.id",
   headers: { "x-api-key": process.env.SCRAPER_API_KEY },
   timeout: 12000,
   validateStatus: () => true,
@@ -235,3 +235,13 @@ MIT
 The catalogue from `AomiXplorer/rest-api` is available at `/docs`, with public routes under `/api/v1` and an OpenAPI document at `/api/openapi`. GET and POST share validation and response envelopes. Source configuration stays server-side (`UPSTREAM_BASE_URL`, `SANKA_BASE_URL`, `SANKA_API_KEY`). Sources returning images or other binary data retain their content type.
 
 Custom scraper uploads and their existing versioned URLs remain supported. The workspace is now named **Scraper** at `/scraper`; `/playground` remains compatible. Sanka-only entries are marked unavailable until their server-side API key is configured. No historical endpoint status is presented as a fresh verification.
+
+## Human verification and indexing
+
+Production title and canonical origin: **Vierra & Aomi** at `https://vierraapi.my.id`. The generated share image is `/social/vierra-aomi-share.jpg`; sitemap: `/sitemap.xml`. Only public pages are submitted; `/docs` requires human verification and is not indexed.
+
+Set `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, server-only `TURNSTILE_SECRET`, and exact frontend `TURNSTILE_HOSTNAMES`. Turnstile protects admin login (`admin_login`) and Docs entry (`docs_access`). Admin attempts are rate limited. Docs verification creates a six-hour HttpOnly cookie scoped to `/docs`. Missing configuration fails closed; frontend-only verification is not trusted.
+
+REST endpoints and OpenAPI require no CAPTCHA/cookie. Existing API key and rate-limit policies still apply. Keep the apex DNS record DNS-only when using this application-level verification so Node clients are not challenged at the edge.
+
+Run `npm run test:verification` for strict server verification and signed-session checks. Local integration tests must use isolated test keys/mocks and must never send a test secret to production.

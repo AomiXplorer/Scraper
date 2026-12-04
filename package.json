@@ -15,7 +15,8 @@
     "test:security": "node scripts/test-security.mjs",
     "test:upload": "node --import tsx scripts/test-scraper-upload.mjs",
     "test:admin": "node --import tsx scripts/test-admin-login.mjs",
-    "test:rest": "node --conditions react-server --import tsx scripts/test-rest-api.mjs"
+    "test:rest": "node --conditions react-server --import tsx scripts/test-rest-api.mjs",
+    "test:verification": "node --conditions react-server --import tsx scripts/test-verification.mjs"
   },
   "dependencies": {
     "@coflyn/scrapr": "^1.4.1",

@@ -3,7 +3,7 @@ export default function WhatsAppIntegration() {
   return <article className="prose"><h1>Integrasi WhatsApp bot</h1><p className="lede">Contoh client CommonJS untuk bot-mu. Jalankan hanya ketika ada perintah dari pengguna.</p><h2>Client API</h2><pre className="code-block">{`// aomi-api.cjs
 const axios = require("axios");
 const api = axios.create({
-  baseURL: process.env.AOMI_API_URL || "https://scraper.aznime.com/api/v1",
+  baseURL: process.env.AOMI_API_URL || "https://vierraapi.my.id/api/v1",
   timeout: 58000,
   headers: process.env.AOMI_API_KEY ? { "x-api-key": process.env.AOMI_API_KEY } : {},
 });

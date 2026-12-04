@@ -104,7 +104,7 @@ export function createGuardedFetch(parentSignal: AbortSignal, limits: { timeoutM
         redirect: "manual",
         signal,
         headers: {
-          "user-agent": "ScraperAznime/1.0 (+https://scraper.aznime.com)",
+          "user-agent": "ScraperAznime/1.0 (+https://vierraapi.my.id)",
           accept: "*/*",
           ...(request.headers as Record<string, string> | undefined),
         },

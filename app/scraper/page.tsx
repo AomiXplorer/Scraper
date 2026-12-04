@@ -6,7 +6,7 @@ import { getActiveScrapers } from "@/lib/registry";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Scraper" };
+export const metadata: Metadata = { title: "Scraper", alternates: { canonical: "/scraper" }, description: "Jelajahi scraper mandiri Vierra & Aomi, pilih sumber, dan coba endpoint untuk membangun integrasi datamu." };
 export const revalidate = 0;
 
 export default async function ScraperPage({

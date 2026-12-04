@@ -47,6 +47,7 @@ async function redisLimit(key: string, limit: number, windowMs: number): Promise
       ["PTTL", key],
     ]),
     cache: "no-store",
+    signal: AbortSignal.timeout(3000),
   });
 
   if (!response.ok) throw new Error(`redis ${response.status}`);
