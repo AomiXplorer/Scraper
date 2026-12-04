@@ -411,6 +411,19 @@ Production title and canonical origin: **Vierra & Aomi** at `https://vierraapi.m
 
 Set `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, server-only `TURNSTILE_SECRET`, and exact frontend `TURNSTILE_HOSTNAMES`. Turnstile protects admin login (`admin_login`) and Docs entry (`docs_access`). Admin attempts are rate limited. Docs verification creates a six-hour HttpOnly cookie scoped to `/docs`. Missing configuration fails closed; frontend-only verification is not trusted.
 
-REST endpoints and OpenAPI require no CAPTCHA/cookie. Existing API key and rate-limit policies still apply. Keep the apex DNS record DNS-only when using this application-level verification so Node clients are not challenged at the edge.
+`proxy.ts` gates `/docs` and reference subpages before HTML or App Router RSC/prefetch
+rendering. It reuses the existing widget, Siteverify handler and signed six-hour
+Docs cookie. Original Docs paths and search parameters are restored after success;
+return targets are restricted to Docs. `/docs/pricing` stays outside this gate so
+checkout/payment behavior is unaffected. The landing page is also not gated.
 
-Run `npm run test:verification` for strict server verification and signed-session checks. Local integration tests must use isolated test keys/mocks and must never send a test secret to production.
+REST endpoints, uploaded scraper URLs, JSON indexes and OpenAPI require no
+CAPTCHA/Docs cookie. Existing API-key, quota, Premium and rate-limit policies still
+apply. Cloudflare custom rules scoped to `vierraapi.my.id` and `scraper.aznime.com`
+exclude `/api`, `/api/*` and versioned `/*/v*` API URLs from Browser Integrity Check
+and Security Level browser challenges. The rule reference is
+`aomi_api_no_browser_challenge`. Managed WAF, DDoS protection and origin access
+checks remain in place; the rules do not disable protection on other hosts.
+
+Run `npm run test:verification` for strict server verification and signed-session checks,
+and `npm run test:docs` for page scope, HTML/RSC/prefetch gating and return-URL checks. Local integration tests must use isolated test keys/mocks and must never send a test secret to production.

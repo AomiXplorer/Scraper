@@ -21,7 +21,8 @@
     "test:fallback": "node --conditions react-server --import tsx scripts/test-downloader-fallback.mjs && node --conditions react-server --import tsx scripts/test-downloader-fallback.mjs --no-sanka",
     "test:ai": "node --conditions react-server --import tsx scripts/test-kryzen-ai.mjs",
     "test:billing": "node --conditions react-server --import tsx scripts/test-billing.mjs",
-    "test:keys": "node --conditions react-server --import tsx scripts/test-keys.mjs"
+    "test:keys": "node --conditions react-server --import tsx scripts/test-keys.mjs",
+    "test:docs": "node --conditions react-server --import tsx scripts/test-docs-access.mjs"
   },
   "dependencies": {
     "@coflyn/scrapr": "^1.4.1",

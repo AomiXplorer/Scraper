@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { HumanVerification } from "./human-verification";
+import { docsReturnPath } from "@/lib/docs-access";
 
-export function DocsVerification({ siteKey }: { siteKey: string }) {
+export function DocsVerification({ siteKey, returnTo = "/docs" }: { siteKey: string; returnTo?: string }) {
   const [token, setToken] = useState(""), [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   async function submit(event: React.FormEvent) {
@@ -14,7 +15,7 @@ export function DocsVerification({ siteKey }: { siteKey: string }) {
       const response = await fetch("/api/verification/docs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }), signal: AbortSignal.timeout(15000) });
       const result = await response.json();
       if (!response.ok || result.ok !== true) throw new Error(result.error || "Verifikasi belum berhasil.");
-      window.location.reload();
+      window.location.replace(docsReturnPath(returnTo));
     } catch (problem) { setError(problem instanceof Error ? problem.message : "Verifikasi gagal. Coba lagi."); }
     finally { setToken(""); setAttempt(n => n + 1); setBusy(false); }
   }
