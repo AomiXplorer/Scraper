@@ -30,6 +30,12 @@ const NAV_ICONS: Record<string, ReactNode> = {
       <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
     </svg>
   ),
+  price: (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <path d="M20.5 12.3 12.3 20.5a2 2 0 0 1-2.8 0l-6-6a2 2 0 0 1-.6-1.6l.5-6.1a2 2 0 0 1 1.8-1.8l6.1-.5a2 2 0 0 1 1.6.6l6 6a2 2 0 0 1 0 2.8Z" />
+      <circle cx="8.2" cy="8.2" r="1.4" />
+    </svg>
+  ),
   admin: (
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
       <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" />
@@ -137,6 +143,11 @@ export function DocsShell({
         <Link href="/dashboard#profil" className="aomi-docs__item">
           {NAV_ICONS.profile}
           <span>Profile</span>
+        </Link>
+        <Link href="/docs/pricing" className="aomi-docs__item" data-current={pathname === "/docs/pricing" || undefined}>
+          {NAV_ICONS.price}
+          <span>Harga &amp; paket</span>
+          <em className="aomi-docs__tag">key</em>
         </Link>
         {isAdmin ? (
           <Link href="/admin" className="aomi-docs__item" data-current={pathname?.startsWith("/admin") || undefined}>
