@@ -1,0 +1,13 @@
+# Milk/mint palette and repeating Garden writer
+
+The owner approved a light palette derived from the mascot's outfit. The shared runtime tokens in `app/community.css` now supply background #F5F8F5, pale-mint surface #E7F2ED and charcoal text #25322F. Mint #A9E2D5 and pink #E8B7C8 remain the fill/artwork colours. Functional accents use darker green #31675B, teal #306B70 and rose #8E4F65 for readability. This affects the homepage, splash, navigation, API Docs, request forms, JSON/code views, Scraper and admin through the existing theme architecture. Images, API endpoints, credentials and deployment configuration are unchanged.
+
+The supporting Three.js sheets use pastel matte faces, darker translucent edges and neutral soft lighting with tone mapping. Their full-page scroll path and existing renderer cleanup/caps are retained. No heavy shadow map or postprocessing chain is added.
+
+The actual two-line Garden h1 now loops while visible: type Explore data., type Build something., hold briefly for reading, erase the second and first lines, then repeat. One cycle takes approximately 5.8 seconds of active visible time. Text geometry is reserved and based on the full phrases, so prefix changes do not shift the layout. Canvas redraw is capped at 24fps on small screens/30fps on larger screens, mobile DPR at 1.5, and stale face caches are cleared per cycle. Offscreen and hidden tabs pause playback. Reduced motion draws complete static text and enables no WebGL; turning motion back on restarts the loop. Missing JavaScript leaves the readable complete heading.
+
+The visible author label remains removed, and the source attribution comment remains in the engine.
+
+## Verification
+
+The production build passed. Sixteen real text/control contrast pairs passed AA with no failures, including muted text on the raised surface and input/focus edges. The full browser run observed typing, holding, erasing and waiting phases across cycles 0, 1 and 2, and verified dark pixels in the actual heading canvas. Responsive 320/390/1440 layouts had no overflow. Offscreen pause and footer 3D motion passed. The manual API workbench returned HTTP 200 through the controlled real application handler. API Docs retained 271 references and its AI filter returned 14; REST reference, Scraper, Playground and admin routes rendered in the light palette. Reduced motion remained static, enabling motion restarted playback, and no-JavaScript text stayed readable. No browser exceptions or unexpected console errors were observed. Visual render/static checks reported zero FAIL, REFLEX or WARN. These are controlled checks, not a field FPS/Core Web Vitals claim or a claim that every external upstream is healthy.

@@ -1,26 +1,31 @@
-/* Hallmark · v2.0.0 · theme: Aomi charcoal · redesign: full · shape: app screen · genre: modern-minimal · nav: mascot wordmark · footer: community notes · signature: original blue-eyed Aomi illustration · posture: committed */
-/* Hallmark · pre-emit critique: P5 H5 E5 S5 R4 V5 · weakest: R, preserve dense documentation while sharpening the dark charcoal system */
+/* Hallmark · v2.0.0 · theme: Aomi milk and mint · redesign: full · shape: app screen · genre: modern-minimal · nav: mascot wordmark · footer: community notes · signature: original blue-eyed Aomi illustration · posture: committed */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R4 V5 · weakest: R, preserve dense documentation while keeping the pale surfaces distinct and all functional accents readable */
 :root {
-  --anime-night: #0B0D12;
-  --anime-paper: #12151D;
-  --anime-raised: #1B202B;
-  --anime-ink: #F2F3F7;
-  --anime-secondary: #C8CDD7;
-  --anime-muted: #9299A8;
-  --anime-rule: #303744;
-  --anime-edge: #657084;
+  --anime-night: #F5F8F5;
+  --anime-paper: #E7F2ED;
+  --anime-raised: #DCEBE3;
+  --anime-ink: #25322F;
+  --anime-secondary: #435B54;
+  --anime-muted: #526B63;
+  --anime-rule: #CADBD1;
+  --anime-edge: #6C8378;
   --anime-mint: #A9E2D5;
-  --anime-mint-dark: #142821;
-  --anime-lilac: #9BDCE8;
+  --anime-mint-dark: #25322F;
+  --anime-lilac: #306B70;
   --anime-rose: #E8B7C8;
-  --anime-wash: #1A302D;
-  --anime-error: #ffb3bc;
-  --anime-error-wash: #3d2633;
+  --anime-wash: #DDF0E8;
+  --anime-error: #9F3650;
+  --anime-error-wash: #F9E8EB;
   --anime-clear: transparent;
   --anime-mask: #ffffff;
   --anime-cyan: #9BDCE8;
-  --anime-shadow: #05070B;
-  --anime-hairline: #252B35;
+  --anime-shadow: #ADBFB4;
+  --anime-hairline: #D3E3D9;
+  --anime-accent-ink: #31675B;
+  --anime-rose-ink: #8E4F65;
+  --anime-leaf: #548C78;
+  --anime-mint-hover: #97D5C5;
+  --anime-focus: #357766;
 
 }
 .anime-theme {
@@ -32,13 +37,13 @@
   --color-muted: var(--anime-muted);
   --color-rule: var(--anime-rule);
   --color-rule-2: var(--anime-edge);
-  --color-accent: var(--anime-mint);
+  --color-accent: var(--anime-accent-ink);
   --color-accent-2: var(--anime-lilac);
-  --color-accent-deep: var(--anime-mint);
-  --color-accent-edge: var(--anime-mint);
+  --color-accent-deep: var(--anime-accent-ink);
+  --color-accent-edge: var(--anime-accent-ink);
   --color-accent-wash: var(--anime-wash);
-  --color-accent-ink: var(--anime-mint-dark);
-  --color-focus: var(--anime-mint);
+  --color-accent-ink: var(--anime-night);
+  --color-focus: var(--anime-focus);
   --color-key-face: var(--anime-raised);
   --color-key-edge: var(--anime-rule);
   --color-graphite: var(--anime-paper);
@@ -47,11 +52,11 @@
   --color-graphite-muted: var(--anime-muted);
   --color-json-key: var(--anime-lilac);
   --color-json-string: var(--anime-ink);
-  --color-json-number: var(--anime-mint);
-  --color-json-bool: var(--anime-rose);
+  --color-json-number: var(--anime-accent-ink);
+  --color-json-bool: var(--anime-rose-ink);
   --color-error: var(--anime-error);
   --color-error-wash: var(--anime-error-wash);
-  --color-ok: var(--anime-mint);
+  --color-ok: var(--anime-accent-ink);
   --font-display: var(--font-title), var(--font-community), system-ui, sans-serif;
   --font-body: var(--font-community), system-ui, sans-serif;
   --font-outlier: var(--font-mono-face), ui-monospace, monospace;
@@ -66,7 +71,7 @@
   --shadow-card: none;
   background: var(--color-paper);
   color: var(--color-ink);
-  color-scheme: dark;
+  color-scheme: light;
   caret-color: var(--color-accent);
   font-family: var(--font-body);
   scrollbar-color: var(--color-rule-2) var(--color-paper);
@@ -76,10 +81,10 @@ html:has(.anime-theme) { background: var(--anime-night); scrollbar-color: var(--
 .anime-theme ::selection { background: var(--anime-lilac); color: var(--anime-night); }
 .anime-theme :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; transition: none; }
 .anime-theme .key { min-height: 48px; border-radius: 6px; box-shadow: none; border: 1px solid var(--color-rule-2); padding-inline: 24px; font: 600 14px var(--font-body); transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease; }
-.anime-theme .key--primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+.anime-theme .key--primary { background: var(--anime-mint); border-color: var(--anime-mint); color: var(--anime-mint-dark); }
 .anime-theme .key--ghost { background: var(--color-paper-2); color: var(--color-ink); }
 .anime-theme .key:hover { background: var(--color-paper-3); border-color: var(--color-ink); }
-.anime-theme .key--primary:hover { background: var(--anime-ink); border-color: var(--anime-ink); }
+.anime-theme .key--primary:hover { background: var(--anime-mint-hover); border-color: var(--anime-mint-hover); color: var(--anime-mint-dark); }
 .anime-theme .key:active { transform: translateY(1px); }
 .anime-theme .key--s { min-height: 44px; padding-inline: 20px; }
 .anime-theme button:disabled { opacity: .5; cursor: not-allowed; }
@@ -166,3 +171,5 @@ html:has(.anime-theme) { background: var(--anime-night); scrollbar-color: var(--
 .nav__emblem { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; flex-shrink: 0; }
 .nav__emblem img { width: 42px; height: 42px; object-fit: contain; }
 @media (max-width: 39.99rem) { .nav__emblem, .nav__emblem img { width: 34px; height: 34px; } }
+
+.anime-theme input::placeholder, .anime-theme textarea::placeholder { color: var(--color-muted); opacity: 1; }

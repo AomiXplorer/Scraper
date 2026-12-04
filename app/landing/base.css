@@ -1,3 +1,3 @@
-/* Hallmark · v2.0.0 · Aomi charcoal base · the supplied illustration stays unfiltered */
-.landing { position: relative; isolation: isolate; min-width: 0; --font-garden: var(--font-garden-face), Georgia, serif; --garden-flower: var(--anime-rose); --garden-stem: var(--anime-mint); --garden-detail: var(--anime-cyan); --garden-text: var(--anime-ink); --garden-vein: var(--anime-night); }
+/* Hallmark · v2.0.0 · Aomi milk/mint base · the supplied illustration stays unfiltered */
+.landing { position: relative; isolation: isolate; min-width: 0; --font-garden: var(--font-garden-face), Georgia, serif; --garden-flower: var(--anime-rose); --garden-stem: var(--anime-leaf); --garden-detail: var(--anime-lilac); --garden-text: var(--anime-ink); --garden-vein: var(--anime-accent-ink); }
 .landing h1, .landing h2 { min-width: 0; overflow-wrap: break-word; text-wrap: balance; }

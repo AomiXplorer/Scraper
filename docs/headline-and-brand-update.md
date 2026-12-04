@@ -2,7 +2,7 @@
 
 The growing-letter writer now renders the actual semantic h1: **Explore data.** then **Build something.**. The extra Aomi / Scapper / For public block and its visible credit are removed at the owner's request. The source attribution comment remains in `components/garden-engine.js`.
 
-Each line uses the supplied garden renderer with a fixed layout derived from the full phrase. Prefix typing therefore does not recenter the text or change the surrounding layout. Two canvases have reserved height and one accessible complete heading. A static HTML fallback covers absent JavaScript/2D canvas. Reduced motion draws complete text immediately. Animation pauses offscreen and in hidden tabs and settles after its finite entrance. The full-page Three.js scroll scene is retained.
+Each line uses the supplied garden renderer with a fixed layout derived from the full phrase. Prefix typing therefore does not recenter the text or change the surrounding layout. Two canvases have reserved height and one accessible complete heading. A static HTML fallback covers absent JavaScript/2D canvas. Reduced motion draws complete text immediately. Animation pauses offscreen and in hidden tabs and repeats typing, holding briefly, erasing in reverse order and retyping while visible. It pauses offscreen/in inactive tabs, and reduced motion remains static. The full-page Three.js scroll scene is retained.
 
 ## Generated assets
 

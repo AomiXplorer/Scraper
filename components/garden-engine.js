@@ -4,7 +4,7 @@ export class GardenEngine {
   constructor(canvas, palette, font, options = {}) {
     this.cv = { current: canvas }; this.g = canvas.getContext('2d');
     this.props = { density: 0.8, boil: false, recoil: 20 };
-    this.F = font; this.colors = palette; this.layoutText = options.layoutText || null;
+    this.F = font; this.colors = palette; this.layoutText = options.layoutText || null; this.maxDpr = options.maxDpr || 2;
     this.letters = []; this.uid = 1; this.cache = {}; this.Sd = 0; this.St = 0;
     this.wrapped = false; this.fa = {}; this.mx = null; this.my = 0; this.perch = [];
     this.rand = this.rng(1703); this.clock = 0;
@@ -129,7 +129,7 @@ export class GardenEngine {
 
   // ---------- layout ----------
   resize() {
-    const c = this.cv.current, r = c.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+    const c = this.cv.current, r = c.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, this.maxDpr);
     if (!r.width) return;
     this.W = r.width; this.H = r.height; this.dpr = d;
     c.width = Math.round(r.width * d); c.height = Math.round(r.height * d);

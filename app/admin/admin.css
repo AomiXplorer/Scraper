@@ -11,19 +11,19 @@
 .admin-entry__mascot img { height: 100%; width: auto; max-width: 100%; position: relative; object-fit: contain; mask-image: linear-gradient(to bottom, var(--anime-mask) 86%, var(--anime-clear)); animation: admin-mascot-float 6s ease-in-out infinite; }
 .admin-entry__mascot figcaption { position: absolute; left: 0; bottom: 24px; padding: 12px 16px; max-width: 20ch; border: 1px solid var(--anime-rule); background: var(--anime-paper); color: var(--anime-lilac); font-size: 13px; border-radius: 16px 16px 4px 16px; transform: rotate(-3deg); }
 .admin-login { border: 1px solid var(--color-rule); border-radius: 28px; background: var(--color-paper-2); padding: 40px; width: 100%; min-width: 0; }
-.admin-login__heading > svg { display: block; color: var(--anime-mint); margin-bottom: 24px; }
+.admin-login__heading > svg { display: block; color: var(--anime-accent-ink); margin-bottom: 24px; }
 .admin-login__heading h2 { font-size: 30px; line-height: 1.2; letter-spacing: -.03em; text-wrap: balance; }
 .admin-login__heading p { color: var(--color-muted); font-size: 15px; margin-top: 12px; }
 .admin-login form { margin-top: 32px; }
 .admin-login__field + .admin-login__field { margin-top: 24px; }
 .admin-login__field label { display: block; margin-bottom: 8px; font-size: 14px; color: var(--color-ink-2); font-weight: 600; }
 .admin-login .input { width: 100%; min-height: 52px; font-size: 16px; padding: 12px 16px; }
-.admin-login .input::placeholder { color: var(--color-muted); opacity: .75; }
+.admin-login .input::placeholder { color: var(--color-muted); opacity: 1; }
 .admin-login .input[aria-invalid="true"] { border-color: var(--anime-error); }
 .admin-login__password { position: relative; }
 .admin-login__password .input { padding-right: 64px; }
 .admin-login__reveal { position: absolute; right: 4px; top: 4px; display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 0; border-radius: 8px; background: var(--anime-clear); color: var(--color-muted); cursor: pointer; }
-.admin-login__reveal:hover { color: var(--anime-mint); background: var(--anime-raised); }
+.admin-login__reveal:hover { color: var(--anime-accent-ink); background: var(--anime-raised); }
 .admin-login__reveal:active { transform: scale(.96); }
 .admin-login__feedback { min-height: 44px; display: flex; align-items: center; padding-block: 8px; }
 .admin-login__feedback p { color: var(--anime-error); font-size: 13px; line-height: 1.5; }
@@ -32,7 +32,7 @@
 .admin-login button:disabled, .admin-login .input:disabled { opacity: .5; cursor: not-allowed; }
 .admin-login__help { text-align: center; color: var(--color-muted); font-size: 12px; line-height: 1.6; margin-top: 16px; }
 .admin-login__back { display: block; text-align: center; margin: 24px auto 0; width: fit-content; padding-block: 4px; color: var(--color-ink-2); font-size: 13px; text-underline-offset: 4px; }
-.admin-login__back:hover { color: var(--anime-mint); }
+.admin-login__back:hover { color: var(--anime-accent-ink); }
 .admin-login__back:active { transform: translateY(1px); }
 .admin-login > .notice { margin-top: 24px; }
 .admin-dashboard-shell { padding-block: var(--space-2xl) var(--section-gap-s); }

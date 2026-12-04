@@ -24,7 +24,7 @@ export function LivingEnvironment() {
       if (!context) { element.dataset.state = "fallback"; return; }
       const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true, antialias: !small });
       renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1 : 1.5));
-      renderer.setClearColor(0, 0); renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.setClearColor(0, 0); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
       canvas.setAttribute("aria-hidden", "true"); element.appendChild(canvas);
       const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(35, 1, .1, 50);
       camera.position.z = 11;
@@ -34,22 +34,22 @@ export function LivingEnvironment() {
       const material = <T extends Three.Material,>(m: T) => { materials.add(m); return m; };
       const release = () => { geometries.forEach(g => g.dispose()); materials.forEach(m => m.dispose()); renderer.dispose(); renderer.forceContextLoss(); canvas.remove(); };
       cleanup = release;
-      scene.add(new THREE.AmbientLight(color("--anime-cyan"), 1.6));
-      const key = new THREE.DirectionalLight(color("--anime-mint"), 3.4); key.position.set(-4, 4, 6); scene.add(key);
-      const fill = new THREE.DirectionalLight(color("--anime-rose"), 1.8); fill.position.set(4, -2, 3); scene.add(fill);
+      scene.add(new THREE.AmbientLight(color("--anime-mask"), 1.8));
+      const key = new THREE.DirectionalLight(color("--anime-mask"), 2.2); key.position.set(-4, 4, 6); scene.add(key);
+      const fill = new THREE.DirectionalLight(color("--anime-rose"), 1.1); fill.position.set(4, -2, 3); scene.add(fill);
       const sculpture = new THREE.Group(); scene.add(sculpture);
       const sheetGeometry = geometry(new THREE.BoxGeometry(1.15, 3.2, .045));
       const edgeGeometry = geometry(new THREE.EdgesGeometry(sheetGeometry));
       const sheets = Array.from({ length: 3 }, (_, n) => {
         const hue = color(n === 0 ? "--anime-rose" : n === 1 ? "--anime-cyan" : "--anime-mint");
-        const face = material(new THREE.MeshStandardMaterial({ color: hue, transparent: true, opacity: .085, roughness: .45, metalness: .25, depthWrite: false }));
-        const edge = material(new THREE.LineBasicMaterial({ color: hue, transparent: true, opacity: .36 }));
+        const face = material(new THREE.MeshStandardMaterial({ color: hue, transparent: true, opacity: .24, roughness: .75, metalness: .05, depthWrite: false }));
+        const edge = material(new THREE.LineBasicMaterial({ color: color(n === 0 ? "--anime-rose-ink" : n === 1 ? "--anime-lilac" : "--anime-accent-ink"), transparent: true, opacity: .24 }));
         const group = new THREE.Group(); group.add(new THREE.Mesh(sheetGeometry, face), new THREE.LineSegments(edgeGeometry, edge));
         group.position.set((n - 1) * .94, 0, n === 1 ? .45 : 0); group.rotation.y = (n - 1) * -.65;
         sculpture.add(group); return group;
       });
       const shardGeometry = geometry(new THREE.OctahedronGeometry(.13, 0));
-      const shardMaterial = material(new THREE.MeshStandardMaterial({ color: color("--anime-rose"), transparent: true, opacity: .55, roughness: .55, metalness: .15 }));
+      const shardMaterial = material(new THREE.MeshStandardMaterial({ color: color("--anime-rose"), transparent: true, opacity: .75, roughness: .8, metalness: .05 }));
       const shards = Array.from({ length: small ? 4 : 7 }, (_, n) => {
         const mesh = new THREE.Mesh(shardGeometry, shardMaterial); mesh.rotation.set(n, n * .7, n * .3); sculpture.add(mesh); return mesh;
       });
@@ -58,7 +58,7 @@ export function LivingEnvironment() {
         positions[n * 3] = Math.sin(n * 127.1) * 6; positions[n * 3 + 1] = Math.cos(n * 311.7) * 4; positions[n * 3 + 2] = -2 - (n % 6) * .6;
       }
       const dustGeometry = geometry(new THREE.BufferGeometry()); dustGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-      const dustMaterial = material(new THREE.PointsMaterial({ color: color("--anime-mint"), size: .025, transparent: true, opacity: .4, depthWrite: false }));
+      const dustMaterial = material(new THREE.PointsMaterial({ color: color("--anime-accent-ink"), size: .025, transparent: true, opacity: .18, depthWrite: false }));
       const dust = new THREE.Points(dustGeometry, dustMaterial); scene.add(dust);
       let raf = 0, visible = true, lost = false, last = 0, target = 0, progress = 0, pointerX = 0, pointerY = 0, x = 0, y = 0, until = 0;
       const paused = () => document.hidden || !visible || lost || media.matches || page.dataset.splash === "loading";
