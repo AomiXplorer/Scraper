@@ -59,18 +59,23 @@ export function EndpointPlayground({
     };
   }, []);
 
+  const vaultSecret = useMemo(() => vault.find((entry) => entry.id === source)?.secret ?? "", [source, vault]);
+  const ownedKey = useMemo(() => userKeys.find((entry) => entry.id === source) ?? null, [source, userKeys]);
+  const selectedKey = useMemo(() => ownedKey ?? vault.find((entry) => entry.id === source) ?? null, [ownedKey, source, vault]);
+  const needsPaste = source !== "anonymous" && source !== "manual" && !vaultSecret;
+
   const activeKey = useMemo(() => {
     if (source === "anonymous") return "";
     if (source === "manual") return manualKey.trim();
-    return vault.find((entry) => entry.id === source)?.secret ?? "";
-  }, [source, manualKey, vault]);
+    return vaultSecret || (needsPaste ? manualKey.trim() : "");
+  }, [source, manualKey, vaultSecret, needsPaste]);
 
   const keyType = useMemo(() => {
     if (source === "anonymous" || source === "manual") return null;
-    return vault.find((entry) => entry.id === source)?.type ?? userKeys.find((entry) => entry.id === source)?.type ?? null;
-  }, [source, vault, userKeys]);
+    return selectedKey?.type ?? null;
+  }, [source, selectedKey]);
 
-  const missingUserKey = source !== "anonymous" && source !== "manual" && !activeKey;
+  const missingUserKey = needsPaste;
 
   const query = useMemo(() => {
     if (method !== "GET") return "";
@@ -93,6 +98,7 @@ export function EndpointPlayground({
 
   const url = `${endpoint.path}${query ? `?${query}` : ""}`;
   const premiumBlocked = endpoint.access === "premium" && keyType === "free";
+  const keyUnusable = selectedKey && "status" in selectedKey && selectedKey.status !== "active" ? selectedKey.status : null;
 
   function fillExample() {
     const next: Record<string, string> = {};
@@ -201,22 +207,32 @@ export function EndpointPlayground({
           <label htmlFor="play-source">API key</label>
           <select id="play-source" value={source} onChange={(event) => setSource(event.target.value)}>
             <option value="anonymous">Tanpa key (anonim)</option>
-            {vault.map((entry) => (
+            {userKeys.map((entry) => (
               <option key={entry.id} value={entry.id}>
-                {entry.name} · {entry.type} (sesi ini)
+                {entry.name} · {entry.type}
+                {entry.status === "active" ? "" : ` · ${entry.status}`}
+                {vault.some((stored) => stored.id === entry.id) ? " · sesi ini" : ""}
               </option>
             ))}
+            {vault
+              .filter((entry) => !userKeys.some((owned) => owned.id === entry.id))
+              .map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.name} · {entry.type} (sesi ini)
+                </option>
+              ))}
             <option value="manual">Tempel key manual</option>
           </select>
           {signedIn && userKeys.length > 0 ? (
             <p className="play-hint">
-              Key milikmu: {userKeys.map((key) => `${key.name} (${key.type}${key.status !== "active" ? `, ${key.status}` : ""})`).join(", ")}. Secret hanya tampil sekali saat dibuat atau diregenerasi.
+              Secret key hanya tampil sekali saat dibuat atau diregenerasi. Pilih key-mu di atas, lalu tempel secret-nya di bawah.
             </p>
           ) : null}
+          {signedIn && userKeys.length === 0 ? <p className="play-hint">Kamu belum punya API key. Buat di Dashboard, lalu kembali ke sini.</p> : null}
           {missingUserKey ? <p className="play-hint">Secret key ini tidak disimpan di browser. Tempel key-nya di bawah.</p> : null}
         </div>
 
-        {source === "manual" ? (
+        {source === "manual" || missingUserKey ? (
           <div className="play-field">
             <label htmlFor="play-manual-key">Secret API key</label>
             <input
@@ -275,6 +291,12 @@ export function EndpointPlayground({
             )}
           </div>
         ))}
+
+        {keyUnusable ? (
+          <p className="docs-notice docs-notice--warn" role="status">
+            Key ini berstatus {keyUnusable}. Request akan ditolak: pakai key aktif, atau minta admin memperpanjang/menerbitkan key baru.
+          </p>
+        ) : null}
 
         {premiumBlocked ? (
           <p className="docs-notice docs-notice--premium" role="status">
