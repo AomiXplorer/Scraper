@@ -22,7 +22,7 @@ const ACCESS_COPY: Record<EndpointAccess, { label: string; tone: string; body: s
   free: {
     label: "Free",
     tone: "free",
-    body: "Bisa dipakai dengan Free API Key maupun Premium API Key. Tanpa key pun masih bisa dicoba dengan rate limit per IP.",
+    body: "Wajib API key. Free API Key maupun Premium API Key sama-sama bisa memakai endpoint ini; tanpa key request dijawab 401 API_KEY_REQUIRED.",
   },
   premium: {
     label: "Premium",

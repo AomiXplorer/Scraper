@@ -1,7 +1,6 @@
 import { apiKeys, hashSecret, usage, users, whitelist } from "@/lib/accounts/store";
 import { clientIp } from "@/lib/accounts/guard";
 import {
-  ANON_RATE_LIMIT,
   DEFAULT_KEY_RATE_LIMIT,
   DEFAULT_LIMITED_DAILY_CAP,
   isPremiumUsable,
@@ -206,28 +205,14 @@ export async function authorizeApiRequest(request: Request, endpointId: string):
 
   if (token) return keyAccess(token, endpoint, ip, now);
 
-  if (process.env.REQUIRE_API_KEY === "true") {
-    throw new ApiAccessError(401, "API_KEY_REQUIRED", "API key wajib dikirim lewat header Authorization: Bearer <key>.");
-  }
-  if (endpoint.access !== "free") {
-    throw new ApiAccessError(403, "PREMIUM_REQUIRED", "Endpoint ini butuh API key dengan akses Premium.", {
-      details: { endpoint: endpointId, required: endpoint.access },
-    });
-  }
-
-  return {
-    authenticated: false,
-    userId: null,
-    username: null,
-    keyId: null,
-    keyPrefix: null,
-    keyType: null,
-    rateLimit: ANON_RATE_LIMIT,
-    quota: null,
-    endpointAccess: endpoint.access,
-    endpointId: endpoint.endpoint_id,
-    endpointDailyLimit: endpoint.daily_limit,
-  };
+  throw new ApiAccessError(401, "API_KEY_REQUIRED", "API key wajib dikirim lewat header Authorization: Bearer <key>.", {
+    details: {
+      hint: "Masuk atau daftar di /login, lalu buat API key di /dashboard.",
+      login: "/login",
+      register: "/register",
+    },
+    headers: { "www-authenticate": 'Bearer realm="aomi"' },
+  });
 }
 
 /** Post-response bookkeeping: last-used stamp and endpoint popularity. */

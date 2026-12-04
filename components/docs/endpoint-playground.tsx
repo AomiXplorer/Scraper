@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PublicRestEndpoint } from "@/lib/rest-api/public-catalog";
 import { readVault, type VaultKey } from "./key-vault";
@@ -35,9 +37,11 @@ export function EndpointPlayground({
   userKeys: PlaygroundKey[];
   signedIn: boolean;
 }) {
+  const pathname = usePathname();
   const [method, setMethod] = useState(endpoint.method === "POST" ? "POST" : "GET");
   const [values, setValues] = useState<Record<string, string>>({});
-  const [source, setSource] = useState<string>("anonymous");
+  const [source, setSource] = useState<string>(userKeys[0]?.id ?? "manual");
+  const [gate, setGate] = useState(false);
   const [manualKey, setManualKey] = useState("");
   const [vault, setVault] = useState<VaultKey[]>([]);
   const [busy, setBusy] = useState(false);
@@ -62,16 +66,15 @@ export function EndpointPlayground({
   const vaultSecret = useMemo(() => vault.find((entry) => entry.id === source)?.secret ?? "", [source, vault]);
   const ownedKey = useMemo(() => userKeys.find((entry) => entry.id === source) ?? null, [source, userKeys]);
   const selectedKey = useMemo(() => ownedKey ?? vault.find((entry) => entry.id === source) ?? null, [ownedKey, source, vault]);
-  const needsPaste = source !== "anonymous" && source !== "manual" && !vaultSecret;
+  const needsPaste = Boolean(source) && source !== "manual" && !vaultSecret;
 
   const activeKey = useMemo(() => {
-    if (source === "anonymous") return "";
-    if (source === "manual") return manualKey.trim();
+    if (!source || source === "manual") return manualKey.trim();
     return vaultSecret || (needsPaste ? manualKey.trim() : "");
   }, [source, manualKey, vaultSecret, needsPaste]);
 
   const keyType = useMemo(() => {
-    if (source === "anonymous" || source === "manual") return null;
+    if (!source || source === "manual") return null;
     return selectedKey?.type ?? null;
   }, [source, selectedKey]);
 
@@ -109,6 +112,10 @@ export function EndpointPlayground({
 
   async function send() {
     if (busy) return;
+    if (!signedIn) {
+      setGate(true);
+      return;
+    }
     const absent = endpoint.params.filter((param) => param.required && !values[param.name]?.trim()).map((param) => param.name);
     setMissing(absent);
     setError(null);
@@ -117,8 +124,8 @@ export function EndpointPlayground({
       document.getElementById(`play-${absent[0]}`)?.focus();
       return;
     }
-    if (source !== "anonymous" && !activeKey) {
-      setError("Tempel API key dulu, atau pilih Tanpa key.");
+    if (!activeKey) {
+      setError("Pilih API key-mu atau tempel secret-nya dulu.");
       document.getElementById("play-manual-key")?.focus();
       return;
     }
@@ -205,8 +212,9 @@ export function EndpointPlayground({
       <div className="play-form">
         <div className="play-field">
           <label htmlFor="play-source">API key</label>
-          <select id="play-source" value={source} onChange={(event) => setSource(event.target.value)}>
-            <option value="anonymous">Tanpa key (anonim)</option>
+          <select id="play-source" value={source} onChange={(event) => setSource(event.target.value)} disabled={!signedIn}>
+            {!signedIn ? <option value="">Masuk dulu untuk memakai key-mu</option> : null}
+            {signedIn && userKeys.length === 0 ? <option value="">Belum ada key</option> : null}
             {userKeys.map((entry) => (
               <option key={entry.id} value={entry.id}>
                 {entry.name} · {entry.type}
@@ -229,10 +237,15 @@ export function EndpointPlayground({
             </p>
           ) : null}
           {signedIn && userKeys.length === 0 ? <p className="play-hint">Kamu belum punya API key. Buat di Dashboard, lalu kembali ke sini.</p> : null}
+          {!signedIn ? (
+            <p className="play-hint">
+              Setiap endpoint butuh API key. <button type="button" className="play-gate__inline" onClick={() => setGate(true)}>Masuk atau daftar</button> untuk membuat key gratis.
+            </p>
+          ) : null}
           {missingUserKey ? <p className="play-hint">Secret key ini tidak disimpan di browser. Tempel key-nya di bawah.</p> : null}
         </div>
 
-        {source === "manual" || missingUserKey ? (
+        {(signedIn && (source === "manual" || missingUserKey)) ? (
           <div className="play-field">
             <label htmlFor="play-manual-key">Secret API key</label>
             <input
@@ -374,6 +387,20 @@ export function EndpointPlayground({
           Tekan Send Request untuk melihat status, durasi, header, dan body respons di sini.
         </p>
       )}
+
+      {gate ? (
+        <div className="play-gate" role="dialog" aria-modal="true" aria-labelledby="play-gate-title" onClick={(event) => { if (event.target === event.currentTarget) setGate(false); }}>
+          <div className="play-gate__card">
+            <h3 id="play-gate-title">Masuk untuk mencoba endpoint ini</h3>
+            <p>Semua request ke Aomi API wajib memakai API key. Daftar gratis, buat key pertamamu, lalu jalankan request dari sini.</p>
+            <div className="play-gate__actions">
+              <Link href={`/login?next=${encodeURIComponent(pathname || "/docs")}`} className="play-send">Masuk</Link>
+              <Link href={`/register?next=${encodeURIComponent(pathname || "/docs")}`} className="play-ghost">Daftar</Link>
+            </div>
+            <button type="button" className="play-gate__close" onClick={() => setGate(false)}>Nanti saja</button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

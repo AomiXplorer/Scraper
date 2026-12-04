@@ -54,8 +54,8 @@ export default function AuthenticationPage() {
           </tr>
           <tr>
             <td>Rate limit per menit</td>
-            <td>API key atau alamat IP</td>
-            <td>240/menit per key, 40/menit tanpa key</td>
+            <td>API key</td>
+            <td>240/menit per API key</td>
           </tr>
         </tbody>
       </table>
@@ -80,10 +80,15 @@ export default function AuthenticationPage() {
         <code>unlimited</code> berarti admin memberi kuota tanpa batas.
       </p>
 
-      <h2>Tanpa key</h2>
+      <h2>API key wajib</h2>
       <p>
-        Endpoint Free masih bisa dicoba tanpa key dengan rate limit per alamat IP, kecuali deployment
-        menyalakan <code>REQUIRE_API_KEY=true</code>. Endpoint Premium selalu menolak request tanpa key.
+        Setiap endpoint di <code>/api/v1</code> butuh API key, termasuk endpoint Free. Tanpa key, request
+        dijawab <code>401 API_KEY_REQUIRED</code>. Buat akun gratis di <a href="/register">/register</a>,
+        lalu buat key pertamamu di <a href="/dashboard">/dashboard</a>.
+      </p>
+      <p>
+        Endpoint Premium tetap menolak key Free dengan <code>403 PREMIUM_REQUIRED</code>. Premium hanya
+        diterbitkan admin, tidak bisa diaktifkan sendiri dari dashboard.
       </p>
     </article>
   );

@@ -179,7 +179,10 @@ async function main() {
   check("free key is rejected on premium endpoint", freeOnPremium.status === 403 && freeOnPremium.json?.error?.code === "PREMIUM_REQUIRED", `status ${freeOnPremium.status} code ${freeOnPremium.json?.error?.code}`);
 
   const anonOnPremium = await request(ENDPOINT_PATH);
-  check("anonymous is rejected on premium endpoint", anonOnPremium.status === 403, `status ${anonOnPremium.status}`);
+  check("anonymous is rejected on premium endpoint", anonOnPremium.status === 401 && anonOnPremium.json?.error?.code === "API_KEY_REQUIRED", `status ${anonOnPremium.status}`);
+
+  const anonOnFree = await request("/api/v1/primbon/artinama?nama=putu");
+  check("anonymous is rejected on free endpoint too", anonOnFree.status === 401 && anonOnFree.json?.error?.code === "API_KEY_REQUIRED", `status ${anonOnFree.status}`);
 
   const premiumOnPremium = await request(ENDPOINT_PATH, { key: premiumKey });
   check("premium key passes the premium gate", premiumOnPremium.status !== 403, `status ${premiumOnPremium.status}`);

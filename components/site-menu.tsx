@@ -11,5 +11,5 @@ export function SiteMenu() {
     }
   }}><summary>Menu</summary><nav aria-label="Navigasi seluler" onClick={event => {
     if ((event.target as Element).closest("a") && details.current) details.current.open = false;
-  }}><Link href="/">Beranda</Link><Link href="/docs">API Docs</Link><Link href="/scraper">Scraper</Link><Link href="/#about">Tentang Aomi</Link><Link href="/admin">Admin</Link></nav></details>;
+  }}><Link href="/">Beranda</Link><Link href="/docs">API Docs</Link><Link href="/scraper">Scraper</Link><Link href="/#about">Tentang Aomi</Link><Link href="/login">Login</Link></nav></details>;
 }

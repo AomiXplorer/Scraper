@@ -119,8 +119,6 @@ export interface AuthContext {
   userId: string | null;
 }
 
-const ANON_LIMIT = Number(process.env.ANON_RATE_LIMIT ?? 40);
-
 /**
  * Key authentication for the legacy scraper routes. The REST API uses the
  * central authorizeApiRequest() so quota, expiry, whitelist and endpoint access
@@ -132,12 +130,9 @@ export async function authenticate(request: Request): Promise<AuthContext> {
   const token = header || (authorization.toLowerCase().startsWith("bearer ") ? authorization.slice(7).trim() : "");
 
   if (!token) {
-    if (process.env.REQUIRE_API_KEY === "true") {
-      throw new ApiError("UNAUTHORIZED", "An API key is required", {
-        hint: "Send it in the x-api-key header. Ask the platform owner for a key.",
-      });
-    }
-    return { authenticated: false, keyPrefix: null, keyId: null, rateLimit: ANON_LIMIT, keyType: null, userId: null };
+    throw new ApiError("UNAUTHORIZED", "An API key is required", {
+      hint: "Send it in the x-api-key header. Create one at /dashboard after signing in.",
+    });
   }
 
   const hash = hashSecret(token);

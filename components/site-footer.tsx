@@ -54,7 +54,7 @@ export function SiteFooter({ scrapers }: { scrapers: RegisteredScraper[] }) {
               <Link href="/scraper">Scraper</Link>
             </li>
             <li>
-              <Link href="/admin">Admin</Link>
+              <Link href="/login">Login</Link>
             </li>
           </ul>
         </nav>
