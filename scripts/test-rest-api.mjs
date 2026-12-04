@@ -6,6 +6,8 @@ import {readFile} from 'node:fs/promises';
 process.env.UPSTREAM_BASE_URL='https://primary.fixture.test';
 process.env.SANKA_BASE_URL='https://sanka.fixture.test';
 process.env.SANKA_API_KEY='local-test-only';
+process.env.KRYZEN_API_KEY='local-test-only';
+process.env.KRYZEN_BASE_URL='https://kryzen.fixture.test/v1';
 const {ENDPOINTS,CATEGORIES}=await import('../lib/rest-api/catalog.ts');
 const {resolveProvider}=await import('../lib/rest-api/server/services/provider-resolver.ts');
 const {findEndpoint}=await import('../lib/rest-api/server/services/registry.ts');
@@ -31,6 +33,7 @@ try{
   const url=new URL(String(input));calls.push({url:url.href,method:init?.method??'GET',body:init?.body});
   if(mode==='error')return response({status:false,success:false,error:'fixture failure'});
   if(mode==='binary')return new Response(new Uint8Array([137,80,78,71]),{headers:{'content-type':'image/png'}});
+  if(url.hostname==='kryzen.fixture.test')return response({model:'fixture',choices:[{message:{content:'Fixture AI answer'},finish_reason:'stop'}]});
   if(url.hostname==='sanka.fixture.test')return response({status:true,result:{fixture:true}});
   if(url.hostname==='primary.fixture.test')return response({status:true,data:{fixture:true}});
   if(url.hostname==='api.mangadex.org'){

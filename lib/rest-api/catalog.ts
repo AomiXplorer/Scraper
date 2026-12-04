@@ -3,6 +3,8 @@
 // Lihat src/lib/server/upstream.ts (server-only) + environment variable.
 import type { EndpointCategory, EndpointDefinition } from "@/lib/rest-api/types";
 
+import { KRYZEN_MODELS } from "./kryzen-models";
+
 export const CATEGORIES: EndpointCategory[] = [
   { key: "canvas", title: "Canvas & Effects", description: "Endpoints pengolahan gambar dan generator kartu profil, welcome, dan efek visual. Response berupa gambar binary." },
   { key: "games", title: "Games & Quiz", description: "Kuis, teka-teki, dan permainan interaktif seperti family100, caklontong, dan tebak gambar." },
@@ -23,6 +25,19 @@ export const CATEGORIES: EndpointCategory[] = [
 ];
 
 export const ENDPOINTS: EndpointDefinition[] = [
+  ...KRYZEN_MODELS.map(({ slug, name, model }): EndpointDefinition => ({
+    id: `ai-kryzen-${slug}`, name,
+    description: `Chat AI dengan model ${model} melalui Kryzen. By Aomi. Mendukung prompt, instruksi system, dan batas token jawaban. Tetap mengikuti kuota akun dan ketersediaan provider.`,
+    category: "ai", method: "GET", timeoutMs: 45000,
+    upstreamPath: `/api/ai/kryzen/${slug}`, kryzenModel: model,
+    params: [
+      { name: "prompt", required: true, type: "string", description: "Pesan untuk AI, maksimal 2000 karakter. Gunakan POST JSON untuk teks sensitif.", example: "Jelaskan apa itu REST API dalam dua kalimat." },
+      { name: "system", required: false, type: "string", description: "Instruksi gaya atau peran AI, maksimal 2000 karakter.", example: "Jawab singkat dalam bahasa Indonesia." },
+      { name: "max_tokens", required: false, type: "integer", min: 16, max: 4096, description: "Batas token keluaran, termasuk token reasoning bila model menggunakannya. Default 1024.", example: "1024" },
+      { name: "temperature", required: false, type: "number", min: 0, max: 2, description: "Variasi jawaban 0–2. Jika kosong, mengikuti default provider.", example: "0.7" },
+    ],
+    tags: ["AI", "Chat", "Kryzen", "Aomi"],
+  })),
   {
     id: "primbon-cek-potensi-penyakit",
     name: "cek potensi penyakit",

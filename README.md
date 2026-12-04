@@ -32,6 +32,47 @@ The platform has real accounts, not just an admin password:
 Error contract for access: `401 INVALID_API_KEY`, `403 PREMIUM_REQUIRED` / `IP_NOT_ALLOWED` /
 `ACCOUNT_DISABLED`, `410 API_KEY_EXPIRED`, `429 DAILY_QUOTA_EXCEEDED`, `503 ENDPOINT_DISABLED`.
 
+## Kryzen AI models
+
+Four models returned a real non-streaming chat completion during verification on
+2026-12-04. They appear under **AI & Chat**, with generated GET/POST documentation:
+
+| REST path | Provider model |
+| --- | --- |
+| `/api/v1/ai/kryzen/deepseek-ml` | `ml/deepseek-v4.1-flash-1017-fast` |
+| `/api/v1/ai/kryzen/deepseek-nu` | `nu/deepseek/deepseek-v4.1-flash:free` |
+| `/api/v1/ai/kryzen/ergo-nu` | `nu/amazon/ergo-1.0:free` |
+| `/api/v1/ai/kryzen/deepseek-exp` | `exp/deepseek-v4.1-flash:free` |
+
+`lb/lebrel/deepseek-v4.1-flash-uncensored` was not added: the source returned 404
+with no active provider credentials. `exp/ergo-1.0:free` was not added: its source
+returned 503, reporting that the free promotion had ended. These are observations
+at test time; a successful model is not a guarantee of future availability or
+unlimited usage.
+
+Set `KRYZEN_API_KEY` as a server-only secret and optionally `KRYZEN_BASE_URL`
+(default `https://ai.kryzen.site/v1`). Never give this source key to site users.
+Callers use their own Aomi API key and retain the existing permissions and quota.
+
+Example POST, preferred over GET for private prompts:
+
+```http
+POST /api/v1/ai/kryzen/deepseek-ml
+Authorization: Bearer <YOUR_AOMI_API_KEY>
+Content-Type: application/json
+
+{"prompt":"Jelaskan REST API secara singkat.","system":"Jawab dalam bahasa Indonesia.","max_tokens":1024}
+```
+
+The response's `data` contains `model`, the provider's `response_model`, `text`,
+`finish_reason` and available token `usage`. Prompt and system are capped at 2000
+characters each. `max_tokens` defaults to 1024 (16–4096), including reasoning tokens;
+optional `temperature` is 0–2. The source has a 45-second deadline. Source errors,
+empty responses and rate limits stay errors; no silent model substitution occurs.
+Redirects are rejected so the provider credential is never forwarded to another host.
+
+Run `npm run test:ai` for offline tests. No real provider calls are made by that suite.
+
 ## Internal downloader fallback
 
 REST downloader requests keep the original provider first, then Sanka when configured,

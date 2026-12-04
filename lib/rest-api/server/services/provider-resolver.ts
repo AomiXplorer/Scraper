@@ -1,4 +1,5 @@
 import "server-only";
+import { runKryzen } from "@/lib/rest-api/server/providers/kryzen";
 import { hasScraperFallback } from "@/lib/rest-api/scraper-support";
 import { ENDPOINTS } from "@/lib/rest-api/catalog";
 import { callUpstream, UPSTREAM_MAX_BYTES } from "@/lib/rest-api/server/providers/primary";
@@ -29,7 +30,7 @@ export type ProviderOutcome =
   /** Sukses terstandarisasi, siap dibungkus jsonOk. */
   | {
       kind: "success";
-      provider: "primary" | "sanka" | "scrapr";
+      provider: "primary" | "sanka" | "scrapr" | "kryzen";
       data: unknown;
       timeMs: number;
       binary?: { bytes: Uint8Array; contentType: string };
@@ -38,7 +39,7 @@ export type ProviderOutcome =
   /** Kegagalan terstandarisasi — error provider TIDAK pernah disamarkan sebagai sukses. */
   | {
       kind: "error";
-      provider: "primary" | "sanka";
+      provider: "primary" | "sanka" | "kryzen";
       status: number;
       code: string;
       message: string;
@@ -156,6 +157,14 @@ export async function resolveProvider(
   opts: { method: "GET" | "POST"; requested: RequestedProvider; pathLabel: string; startedAt: number },
 ): Promise<ProviderOutcome> {
   const { method, requested, pathLabel, startedAt } = opts;
+  if (endpoint.kryzenModel) {
+    if (requested === "sanka") return {
+      kind: "error", provider: "kryzen", status: 503, code: "PROVIDER_UNAVAILABLE",
+      message: "Model ini menggunakan sumber Kryzen dan tidak tersedia melalui Sanka.", timeMs: Date.now() - startedAt,
+      meta: { path: pathLabel, time_ms: Date.now() - startedAt },
+    };
+    return runKryzen(endpoint.kryzenModel, values, { timeoutMs: endpoint.timeoutMs, pathLabel, startedAt });
+  }
   const scrapeReady = hasScraperFallback(endpoint.upstreamPath, values);
   const scrapeDeadline = startedAt + 52000;
   const primaryDeadline = startedAt + 16000;

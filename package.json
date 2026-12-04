@@ -18,7 +18,8 @@
     "test:rest": "node --conditions react-server --import tsx scripts/test-rest-api.mjs",
     "test:verification": "node --conditions react-server --import tsx scripts/test-verification.mjs",
     "test:accounts": "node scripts/test-accounts.mjs",
-    "test:fallback": "node --conditions react-server --import tsx scripts/test-downloader-fallback.mjs && node --conditions react-server --import tsx scripts/test-downloader-fallback.mjs --no-sanka"
+    "test:fallback": "node --conditions react-server --import tsx scripts/test-downloader-fallback.mjs && node --conditions react-server --import tsx scripts/test-downloader-fallback.mjs --no-sanka",
+    "test:ai": "node --conditions react-server --import tsx scripts/test-kryzen-ai.mjs"
   },
   "dependencies": {
     "@coflyn/scrapr": "^1.4.1",

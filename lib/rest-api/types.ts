@@ -55,6 +55,8 @@ export interface EndpointDefinition {
   randImgFallback?: string;
   /** Scrape mandiri server-side untuk video random 18+ (3D/SFM). */
   sfmScrape?: boolean;
+  /** Fixed model from the verified Kryzen catalogue; secret stays server-side. */
+  kryzenModel?: string;
 }
 
 export interface EndpointCategory {
