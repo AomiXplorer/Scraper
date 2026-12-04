@@ -45,7 +45,7 @@ export function IntroSplash() {
         {/* This small original illustration supports the wordmark; it is never the hero composition. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/mascot/aomi-white.webp" width="736" height="1064" alt="" className="intro-splash__mascot" />
-        <p className="intro-splash__word">Aomi<span aria-hidden="true">/</span></p>
+        <p className="intro-splash__word"><img src="/brand/aomi-mark.webp" width="48" height="48" alt="" />Aomi</p>
         <p className="intro-splash__label">Scraping & REST API</p>
         <div className="intro-splash__progress" aria-hidden="true"><span style={{ transform: `scaleX(${progress / 100})` }} /></div>
         <span className="intro-splash__loading">Menyiapkan ruangmu</span>

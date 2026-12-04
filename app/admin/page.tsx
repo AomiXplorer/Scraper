@@ -19,7 +19,7 @@ export default async function AdminPage() {
           <div className="admin-entry__story">
             <h1>Ruang kreatif<br />Aomi.</h1>
             <p>Rapikan scraper, kelola akses, dan biarkan ide barumu tumbuh.</p>
-            <figure className="admin-entry__mascot" aria-hidden="true"><div className="admin-entry__frame" /><Image src="/mascot/aomi-mint.webp" alt="" width={736} height={1226} sizes="(max-width: 640px) 100px, 320px" priority /><figcaption>Aomi di sini. Kita lanjut?</figcaption></figure>
+            <figure className="admin-entry__mascot" aria-hidden="true"><div className="admin-entry__frame" /><Image src="/mascot/aomi-complete.webp" alt="" width={1024} height={1536} sizes="(max-width: 640px) 100px, 320px" priority /><figcaption>Aomi di sini. Kita lanjut?</figcaption></figure>
           </div>
           <AdminLogin configured={adminConfigured()} />
         </div>

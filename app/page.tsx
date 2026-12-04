@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Playfair_Display } from "next/font/google";
 import { TypeGarden } from "@/components/type-garden";
-import { TypedHeadline } from "@/components/typed-headline";
 import { SiteNav } from "@/components/site-nav";
 import { SiteFooter } from "@/components/site-footer";
 import { IntroSplash } from "@/components/intro-splash";
@@ -29,7 +28,6 @@ export default async function HomePage() {
           <div className="container aomi-hero__grid">
             <div className="aomi-hero__copy">
               <TypeGarden />
-              <TypedHeadline />
               <p>Jelajahi scraper, akses REST API, dan bangun idemu bersama Aomi.</p>
               <div className="aomi-hero__actions">
                 <Link href="/docs" className="key key--primary">Explore API Docs</Link>
@@ -37,7 +35,7 @@ export default async function HomePage() {
               </div>
             </div>
             <figure className="aomi-art">
-              <Image src="/mascot/aomi-mint.webp" data-mascot-main alt="Maskot Aomi berambut hitam, bermata biru, dengan jaket mint dan pita pink, tersenyum sambil membuat tanda damai" width={736} height={1226} sizes="(max-width: 639px) 290px, (max-width: 1000px) 340px, 410px" preload className="aomi-art__mascot" />
+              <Image src="/mascot/aomi-complete.webp" data-mascot-main alt="Maskot Aomi berambut hitam, bermata biru, dengan jaket mint dan pita pink, tersenyum sambil membuat tanda damai" width={1024} height={1536} sizes="(max-width: 639px) 290px, (max-width: 1000px) 340px, 410px" preload className="aomi-art__mascot" />
               <figcaption className="aomi-art__caption"><span>Halo, developer.</span><span>Ayo bikin sesuatu.</span></figcaption>
               <div className="aomi-art__snippet" aria-label="Contoh path API"><span>Contoh request</span><code><span>GET</span> /api/v1/games/family100</code></div>
             </figure>

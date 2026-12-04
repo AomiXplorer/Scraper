@@ -12,15 +12,17 @@ Buttons are 48px with 6px corners. Panels use 8px corners. Inputs use 6px corner
 
 ## Original character assets
 
-- `public/mascot/aomi-mint.webp`: original mint-jacket pose, primary hero, unchanged proportions 736×1226.
+- `public/mascot/aomi-complete.webp`: selected AI outpaint of the supplied mint-jacket pose, 1024×1536. The raised elbow and lowered hand are completed inside the frame. The original mint asset is kept as provenance, not the active hero.
 - `public/mascot/aomi-white.webp`: original white-outfit pose, supporting introduction and splash, unchanged proportions 736×1064.
-- `public/mascot/aomi-avatar.webp`: face detail for shared navigation, 160×160.
+- `public/brand/aomi-mark.webp`: generated mint ribbon A with a pink bow accent, used beside the native Aomi wordmark in navigation and splash. The old avatar is no longer the brand mark.
 
-Only alpha was processed. The original RGB image remains intact in the lossless WebP cutouts. Background mattes were extracted with IS-Net anime segmentation and refined to remove grass, wall and photographed bedding. No face synthesis, recolouring, or 3D character model. See `docs/visual-redesign.md` for source file provenance. The earlier mascot and ring portal are removed. The original Type Garden engine is preserved and restored above the headline, with Playfair Display limited to this supplied canvas artwork.
+The original reference cutouts remain available. At the owner’s explicit request, the active mint character was extended using image editing to complete the cropped anatomy and then exported as a transparent optimized WebP. Preserve the supplied black hair, blue eye, wink, smile, mint outfit and pink bow. It remains a 2D illustration, never a rotating 3D character. See `docs/visual-redesign.md` for source file provenance. The earlier mascot and ring portal are removed. The original Type Garden engine is applied directly to the headline, with Playfair Display limited to this supplied canvas artwork.
 
 ## Homepage
 
-Editorial hero: original Type Garden above the left-aligned headline, illustration right, short description, API Docs action and an anchor to the real request workbench. Type Garden loops Aomi → Scapper → For public every 2 seconds of visible active playback. After the splash is ready, the headline types Explore data. and then Build something. once per homepage mount/refresh. Full heading content stays available without JavaScript and under reduced motion. The mascot is below the text and actions on mobile. A labelled sample path is permitted in this new direction; actual response status/time only appear after a manual request. `/scraper` stays in navigation and the platform directory; `/playground` remains a compatible route.
+Editorial hero: the growing-letter canvas effect IS the left-aligned semantic h1: Explore data. then Build something. There is no separate Aomi / Scapper / For public loop and no second plain-text headline. Two reserved canvas lines use full-phrase left-aligned layout so the letters type in place and flowers grow around them. Start after splash readiness, pause offscreen or in a hidden tab, then settle after the short entrance. Reduced motion renders the whole heading immediately. Missing 2D canvas or JavaScript leaves complete readable HTML text. Visible author credit is removed at the owner's request; source attribution remains in the engine comment.
+
+The completed mascot is on the right on desktop and below the actions on mobile. Preserve both arms and hands within the asset and avoid a bottom mask that hides the lowered hand. The labelled sample request and the manual workbench remain. `/scraper` stays in navigation and the platform directory; `/playground` remains compatible.
 
 The workbench calls the existing GET `/api/v1/games/family100` only when clicked, shows actual HTTP/time/JSON and exposes abort and honest error states. No endpoint, authentication, storage or deployment configuration changes are part of the visual redesign.
 

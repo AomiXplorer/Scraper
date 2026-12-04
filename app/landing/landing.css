@@ -24,7 +24,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 100px; }
 .aomi-hero__signature > span > span { color: var(--anime-muted); font-size: 12px; }
 .aomi-signature-line { height: 33px; width: 2px; background: var(--anime-rose); flex-shrink: 0; }
 .aomi-art { position: relative; height: 586px; margin: 0; min-width: 0; display: flex; justify-content: center; align-items: flex-end; isolation: isolate; }
-.aomi-art__mascot { display: block; position: relative; z-index: 1; height: 560px; width: auto; max-width: 100%; object-fit: contain; object-position: bottom; transform: translate3d(var(--mascot-x, 0px), var(--mascot-y, 0px), 0); mask-image: linear-gradient(to bottom, var(--anime-mask) 87%, var(--anime-clear) 100%); }
+.aomi-art__mascot { display: block; position: relative; z-index: 1; height: 560px; width: auto; max-width: 100%; object-fit: contain; object-position: bottom; transform: translate3d(var(--mascot-x, 0px), var(--mascot-y, 0px), 0); mask-image: linear-gradient(to bottom, var(--anime-mask) 98%, var(--anime-clear) 100%); }
 .aomi-art__caption { position: absolute; z-index: 3; right: -8px; top: 75px; display: grid; gap: 4px; color: var(--anime-muted); font-size: 12px; padding-left: 16px; border-left: 1px solid var(--anime-rose); }
 .aomi-art__caption > span:first-child { color: var(--anime-rose); }
 .aomi-art__snippet { position: absolute; z-index: 3; bottom: 32px; left: 0; background: var(--anime-paper); border: 1px solid var(--anime-rule); padding: 16px 16px; border-radius: 6px; max-width: 100%; }
@@ -105,7 +105,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 100px; }
 .intro-splash[data-phase="leaving"] { opacity: 0; transition: opacity 180ms ease-out; }
 .intro-splash__identity { position: relative; width: 260px; text-align: center; }
 .intro-splash__word { font: 500 64px/1 var(--font-display); letter-spacing: -.05em; padding-top: 72px; }
-.intro-splash__word > span { color: var(--anime-mint); padding-left: 8px; }
+.intro-splash__word img { width: 48px; height: 48px; display: inline-block; margin-right: 12px; vertical-align: baseline; }
 .intro-splash__label { margin-top: 16px; color: var(--anime-secondary); font-size: 12px; }
 .intro-splash__mascot { position: absolute; width: auto; height: 132px; right: 0; top: -36px; object-fit: contain; mask-image: linear-gradient(to bottom, var(--anime-mask) 65%, var(--anime-clear)); }
 .intro-splash__progress { height: 2px; width: 144px; margin: 32px auto 16px; background: var(--anime-rule); overflow: clip; }
@@ -185,25 +185,14 @@ html { scroll-behavior: smooth; scroll-padding-top: 100px; }
   .intro-splash *, .landing * { animation: none !important; transition: none !important; }
 }
 
-/* Original Type Garden is kept above the new typing headline. */
-.garden { position: relative; max-width: 320px; margin: -8px 0 16px; min-width: 0; }
-.garden__stage { height: 104px; position: relative; }
-.garden canvas { width: 100%; height: 100%; display: block; opacity: 0; }
-.garden canvas.is-ready { opacity: 1; }
-.garden__fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--anime-ink); font: 700 38px/1 var(--font-garden); }
-.garden__fallback.is-ready { display: none; }
-.garden__credit { font: 400 12px/1.5 var(--font-body); color: var(--anime-muted); text-align: center; }
-.garden__credit a { text-underline-offset: 3px; }
-.typed-headline__line { display: block; white-space: nowrap; }
-.typed-headline[data-phase="waiting"] .typed-headline__letter { opacity: 0; }
-.typed-headline[data-phase="typing"] .typed-headline__letter[data-visible="false"] { opacity: 0; }
+/* The growing type is applied directly to the two-line semantic heading. */
+.aomi-hero h1.garden-headline { width: 100%; max-width: none; }
+.garden-headline__line { display: block; position: relative; height: 124px; min-width: 0; }
+.garden-headline canvas { display: block; width: 100%; height: 100%; opacity: 0; }
+.garden-headline canvas.is-ready { opacity: 1; }
+.garden-headline__fallback { position: absolute; inset: 0; display: flex; align-items: center; padding-inline: 7%; white-space: nowrap; font: 700 clamp(32px, 3.8vw, 52px)/1.2 var(--font-garden); color: var(--anime-ink); }
+.garden-headline__fallback[data-ready="true"] { display: none; }
 @media (max-width: 47.99rem) {
-  .garden { width: 260px; max-width: 100%; margin-top: -16px; margin-bottom: 20px; }
-  .garden__stage { height: 96px; }
-  .garden__credit { text-align: left; font-size: 12px; }
+  .garden-headline__line { height: 104px; }
+  .garden-headline__fallback { font-size: clamp(26px, 7.5vw, 36px); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .typed-headline .typed-headline__letter { opacity: 1 !important; animation: none !important; }
-}
-
-@media (max-width: 22rem) { .aomi-hero h1 { font-size: 32px; } }

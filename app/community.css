@@ -161,3 +161,8 @@ html:has(.anime-theme) { background: var(--anime-night); scrollbar-color: var(--
   .anime-theme .docs-nav-panel .docs__side { max-height: none; }
   .anime-theme .docs-shell { padding-block: 32px; gap: 24px; }
 }
+
+/* A dedicated generated ribbon emblem replaces the cropped character avatar. */
+.nav__emblem { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; flex-shrink: 0; }
+.nav__emblem img { width: 42px; height: 42px; object-fit: contain; }
+@media (max-width: 39.99rem) { .nav__emblem, .nav__emblem img { width: 34px; height: 34px; } }

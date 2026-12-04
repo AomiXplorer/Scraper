@@ -1,10 +1,10 @@
 // Drawing and growth adapted from Type Garden by Akshat Agarwal,
 // supplied by the project owner. Embedded canvas adapter; no network or global input hooks.
 export class GardenEngine {
-  constructor(canvas, palette, font) {
+  constructor(canvas, palette, font, options = {}) {
     this.cv = { current: canvas }; this.g = canvas.getContext('2d');
     this.props = { density: 0.8, boil: false, recoil: 20 };
-    this.F = font; this.colors = palette;
+    this.F = font; this.colors = palette; this.layoutText = options.layoutText || null;
     this.letters = []; this.uid = 1; this.cache = {}; this.Sd = 0; this.St = 0;
     this.wrapped = false; this.fa = {}; this.mx = null; this.my = 0; this.perch = [];
     this.rand = this.rng(1703); this.clock = 0;
@@ -144,6 +144,13 @@ export class GardenEngine {
   }
   // sets tx/ty/tw on letters; keeps headroom for the garden above and below the type
   layoutCore(A, W, H, prevWrapped) {
+    if (this.layoutText) {
+      const full = [...this.layoutText], units = full.map(ch => this.mw(ch));
+      const S = Math.min(H * .43, W * .86 / Math.max(.01, units.reduce((sum, value) => sum + value, 0)));
+      let x = W * .07;
+      A.forEach((letter, index) => { const w = (units[index] || this.mw(letter.ch)) * S; letter.tx = x + w / 2; letter.ty = H / 2 + .33 * S; letter.tw = w; letter.line = 0; x += w; });
+      return { S, wrapped: false, n: 1 };
+    }
     const maxW = W * 0.8, S0 = H * 0.38, LH = 2.1;
     const ws = A.map(l => this.mw(l.ch));
     const words = []; let cur = null;
