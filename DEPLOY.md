@@ -26,7 +26,7 @@ function cannot hold a connection between invocations.
 | `ADMIN_SESSION_SECRET` | 32+ random characters, `openssl rand -hex 32` |
 | `UPSTASH_REDIS_REST_URL` | from step 1 |
 | `UPSTASH_REDIS_REST_TOKEN` | from step 1 |
-| `REQUIRE_API_KEY` | `false` for public reads, `true` to require a key |
+| `REQUIRE_API_KEY` | Status-panel flag only: scrapers are open, `/api/v1` always needs a key |
 | `SCRAPER_TIMEOUT_MS` | `9000` |
 | `ANON_RATE_LIMIT` | `40` |
 

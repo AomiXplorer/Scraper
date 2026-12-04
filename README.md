@@ -113,7 +113,7 @@ BASE_URL=http://localhost:3000 node scripts/test-api.mjs
 | `ADMIN_USERNAME` | no | Username typed at `/admin`; defaults to `admin`, case-insensitive |
 | `ADMIN_PASSWORD` | yes for admin | Password typed at `/admin` |
 | `ADMIN_SESSION_SECRET` | yes for admin | Signs the session cookie and salts IP hashes (32+ chars) |
-| `REQUIRE_API_KEY` | no | `true` makes every public read need a key |
+| `REQUIRE_API_KEY` | no | Kept for the admin status panel; scraper routes stay open and `/api/v1` always needs a key |
 | `API_KEYS` | no | Fallback keys without a database, `name:key,name:key` |
 | `UPSTASH_REDIS_REST_URL` | optional | Upstash REST endpoint, `https://<name>.upstash.io` |
 | `UPSTASH_REDIS_REST_TOKEN` | optional | Upstash REST token, server side only |

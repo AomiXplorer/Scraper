@@ -29,7 +29,16 @@ export default function AuthenticationPage() {
       <p>
         <strong>Premium API Key</strong> hanya diterbitkan admin dari panel admin, dengan masa berlaku
         (1/7/30/90/180/365 hari, tanggal khusus, atau lifetime). User tidak punya cara mengubah tipe,
-        expiration, atau akses Premium miliknya sendiri.
+        expiration, atau akses Premium miliknya sendiri. Paket premium dibeli lewat WhatsApp; lihat{" "}
+        <Link href="/docs/pricing">Harga &amp; paket</Link>.
+      </p>
+
+      <h2>Scraper tanpa key</h2>
+      <p>
+        Endpoint scraper mandiri di <code>/:source/:version</code> terbuka tanpa API key. Request tanpa key
+        dijawab dengan rate limit per IP, jadi halaman <Link href="/scraper">/scraper</Link> bisa dipakai
+        langsung. API key hanya dipakai untuk menaikkan rate limit, dan wajib untuk semua endpoint{" "}
+        <code>/api/v1</code>.
       </p>
 
       <h2>Tiga hal yang berbeda</h2>

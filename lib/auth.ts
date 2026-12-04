@@ -119,10 +119,17 @@ export interface AuthContext {
   userId: string | null;
 }
 
+const ANON_LIMIT = Number(process.env.ANON_RATE_LIMIT ?? 40);
+
 /**
- * Key authentication for the legacy scraper routes. The REST API uses the
- * central authorizeApiRequest() so quota, expiry, whitelist and endpoint access
- * are enforced in one place; this keeps scraper endpoints on the same key store.
+ * Optional key authentication for the public scraper routes (`/:source/:version`).
+ * Scrapers are open: a request without a key is answered anonymously under the
+ * per-IP anonymous rate limit. A key is only used when one is sent, so the same
+ * key store can raise the rate limit without ever blocking the playground.
+ *
+ * The REST API (`/api/v1`) is the gated surface: it always requires a key through
+ * the central authorizeApiRequest(), which enforces quota, expiry, whitelist and
+ * endpoint access in one place.
  */
 export async function authenticate(request: Request): Promise<AuthContext> {
   const header = request.headers.get("x-api-key") ?? "";
@@ -130,9 +137,7 @@ export async function authenticate(request: Request): Promise<AuthContext> {
   const token = header || (authorization.toLowerCase().startsWith("bearer ") ? authorization.slice(7).trim() : "");
 
   if (!token) {
-    throw new ApiError("UNAUTHORIZED", "An API key is required", {
-      hint: "Send it in the x-api-key header. Create one at /dashboard after signing in.",
-    });
+    return { authenticated: false, keyPrefix: null, keyId: null, rateLimit: ANON_LIMIT, keyType: null, userId: null };
   }
 
   const hash = hashSecret(token);
