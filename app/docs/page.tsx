@@ -10,17 +10,13 @@ export const metadata: Metadata = {
   alternates: { canonical: "/docs" },
 };
 
-export default async function DocsOverview({ searchParams }: { searchParams: Promise<{ category?: string; q?: string }> }) {
-  const { category, q } = await searchParams;
+export default async function DocsOverview() {
   const endpoints = await getPublicEndpoints();
-  const initialCategory = CATEGORIES.some((item) => item.key === category) ? (category as string) : "all";
 
   return (
     <EndpointCatalog
       endpoints={endpoints}
       categories={CATEGORIES}
-      initialQuery={(q ?? "").slice(0, 120)}
-      initialCategory={initialCategory}
     />
   );
 }

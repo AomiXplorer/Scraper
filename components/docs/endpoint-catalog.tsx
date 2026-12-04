@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { docsFilters, docsFilterUrl } from "@/lib/docs-filters";
 import type { PublicRestEndpoint } from "@/lib/rest-api/public-catalog";
 import type { EndpointCategory } from "@/lib/rest-api/types";
 
@@ -38,16 +40,20 @@ function CopyUrl({ path }: { path: string }) {
 export function EndpointCatalog({
   endpoints,
   categories,
-  initialQuery = "",
-  initialCategory = "all",
 }: {
   endpoints: PublicRestEndpoint[];
   categories: EndpointCategory[];
-  initialQuery?: string;
-  initialCategory?: string;
 }) {
-  const [query, setQuery] = useState(initialQuery);
-  const [category, setCategory] = useState(initialCategory);
+  const params = useSearchParams();
+  const { category, q } = docsFilters(params.toString(), categories);
+  const [query, setQuery] = useState(q);
+  useEffect(() => setQuery(q), [q]);
+
+  function selectCategory(value: string) {
+    window.history.pushState(null, "", docsFilterUrl(window.location.search, { category: value }));
+  }
+
+  const categoryTitle = categories.find(item => item.key === category)?.title ?? "Semua endpoint";
 
   const counts = useMemo(() => {
     const map = new Map<string, number>();
@@ -77,9 +83,9 @@ export function EndpointCatalog({
         <nav className="aomi-docs__crumbs" aria-label="Breadcrumb">
           <Link href="/docs">Docs</Link>
           <span aria-hidden="true">/</span>
-          <span>Semua endpoint</span>
+          <span>{categoryTitle}</span>
         </nav>
-        <h1>Semua endpoint</h1>
+        <h1>{categoryTitle}</h1>
         <p className="aomi-docs__lede">
           {endpoints.length} endpoint REST API Aomi dalam satu daftar. Cari berdasarkan nama atau path, salin path request,
           atau buka dokumentasi tiap endpoint. Endpoint Free bisa dicoba langsung; endpoint Premium butuh Premium API Key.
@@ -95,7 +101,11 @@ export function EndpointCatalog({
           className="input"
           type="search"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          maxLength={120}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            window.history.replaceState(null, "", docsFilterUrl(window.location.search, { q: event.target.value }));
+          }}
           placeholder="Cari nama, path, atau deskripsi"
           style={{ flex: "1 1 260px", minHeight: 44 }}
         />
@@ -105,11 +115,11 @@ export function EndpointCatalog({
       </div>
 
       <div className="docs-pills" role="group" aria-label="Filter kategori">
-        <button type="button" className="docs-pill" data-active={category === "all"} onClick={() => setCategory("all")}>
+        <button type="button" className="docs-pill" data-active={category === "all"} aria-pressed={category === "all"} onClick={() => selectCategory("all")}>
           Semua <span>{endpoints.length}</span>
         </button>
         {categories.map((item) => (
-          <button key={item.key} type="button" className="docs-pill" data-active={category === item.key} onClick={() => setCategory(item.key)}>
+          <button key={item.key} type="button" className="docs-pill" data-active={category === item.key} aria-pressed={category === item.key} onClick={() => selectCategory(item.key)}>
             {item.title} <span>{counts.get(item.key) ?? 0}</span>
           </button>
         ))}
@@ -147,7 +157,7 @@ export function EndpointCatalog({
         <div className="docs-empty">
           <h2>Tidak ada yang cocok</h2>
           <p>Coba kata kunci lain, atau tampilkan semua endpoint.</p>
-          <button type="button" className="play-ghost" onClick={() => { setQuery(""); setCategory("all"); }}>
+          <button type="button" className="play-ghost" onClick={() => { setQuery(""); window.history.pushState(null, "", docsFilterUrl(window.location.search, { category: "all", q: "" })); }}>
             Tampilkan semua
           </button>
         </div>

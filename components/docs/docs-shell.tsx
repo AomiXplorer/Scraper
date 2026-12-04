@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { EndpointCategory } from "@/lib/rest-api/types";
 import type { PublicUser } from "@/lib/accounts/types";
+import { docsFilters, docsFilterUrl } from "@/lib/docs-filters";
 
 interface ShellCategory extends EndpointCategory {
   count: number;
@@ -66,8 +67,10 @@ export function DocsShell({
   const router = useRouter();
   const params = useSearchParams();
   const [open, setOpen] = useState(false);
-  const [term, setTerm] = useState(params.get("q") ?? "");
-  const activeCategory = params.get("category") ?? "all";
+  const { category: activeCategory, q } = docsFilters(params.toString(), categories);
+  const [term, setTerm] = useState(q);
+
+  useEffect(() => setTerm(q), [q]);
 
   useEffect(() => {
     setOpen(false);
@@ -90,11 +93,9 @@ export function DocsShell({
 
   const search = useMemo(
     () => (value: string) => {
-      const next = new URLSearchParams();
-      if (value.trim()) next.set("q", value.trim());
-      router.push(`/docs${next.toString() ? `?${next}` : ""}`);
+      router.push(docsFilterUrl(pathname === "/docs" ? params.toString() : "", { q: value.trim() }));
     },
-    [router]
+    [router, pathname, params]
   );
 
   const sidebar = (
@@ -162,7 +163,7 @@ export function DocsShell({
 
       <p className="aomi-docs__label">Endpoint</p>
       <div className="aomi-docs__group">
-        <Link href="/docs" className="aomi-docs__item" data-current={pathname === "/docs" && activeCategory === "all" ? true : undefined}>
+        <Link href={docsFilterUrl(params.toString(), { category: "all" })} className="aomi-docs__item" aria-current={pathname === "/docs" && activeCategory === "all" ? "page" : undefined} data-current={pathname === "/docs" && activeCategory === "all" ? true : undefined}>
           {NAV_ICONS.list}
           <span>Semua endpoint</span>
           <em className="aomi-docs__count">{total}</em>
@@ -170,9 +171,10 @@ export function DocsShell({
         {categories.map((category) => (
           <Link
             key={category.key}
-            href={`/docs?category=${category.key}`}
+            href={docsFilterUrl(params.toString(), { category: category.key })}
             className="aomi-docs__item"
             data-current={pathname === "/docs" && activeCategory === category.key ? true : undefined}
+            aria-current={pathname === "/docs" && activeCategory === category.key ? "page" : undefined}
           >
             <span className="aomi-docs__bullet" aria-hidden="true" />
             <span>{category.title}</span>
