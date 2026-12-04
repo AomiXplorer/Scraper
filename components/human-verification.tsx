@@ -12,13 +12,23 @@ declare global { interface Window { turnstile?: WidgetApi } }
 /** Each submission mounts a fresh widget; tokens are never reused after an attempt. */
 export function HumanVerification({ siteKey, action, onToken }: { siteKey: string; action: "admin_login" | "docs_access"; onToken: (token: string) => void }) {
   const host = useRef<HTMLDivElement>(null), widget = useRef<string | null>(null), notify = useRef(onToken);
-  const widgetSize = useRef("flexible");
+  const widgetSize = useRef("flexible"), lastWidth = useRef(0);
+  const frame = useRef(0), settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [error, setError] = useState("");
   notify.current = onToken;
+
+  const measure = useCallback(() => {
+    const box = host.current?.getBoundingClientRect();
+    return box ? Math.round(box.width) : 0;
+  }, []);
+
   const render = useCallback(() => {
-    if (!host.current || !window.turnstile || widget.current !== null || !siteKey) return;
+    const width = measure();
+    // Turnstile measures its container once, so wait for a real width before mounting.
+    if (!host.current || !window.turnstile || widget.current !== null || !siteKey || width < 120) return;
+    lastWidth.current = width;
+    widgetSize.current = width < 296 ? "compact" : "flexible";
     const theme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-    widgetSize.current = host.current.clientWidth < 300 ? "compact" : "flexible";
     try {
       widget.current = window.turnstile.render(host.current, {
         sitekey: siteKey, action, theme, size: widgetSize.current, language: "id",
@@ -28,22 +38,47 @@ export function HumanVerification({ siteKey, action, onToken }: { siteKey: strin
         "timeout-callback": () => { notify.current(""); setError("Waktu verifikasi habis. Coba lagi."); },
       });
     } catch { setError("Verifikasi belum dapat ditampilkan. Muat ulang halaman untuk mencoba lagi."); }
-  }, [siteKey, action]);
-  useEffect(() => {
+  }, [siteKey, action, measure]);
+
+  const reset = useCallback(() => {
+    if (widget.current !== null) window.turnstile?.remove(widget.current);
+    widget.current = null;
+    lastWidth.current = 0;
+    notify.current("");
     render();
-    const observer = new MutationObserver(() => {
-      if (widget.current !== null) window.turnstile?.remove(widget.current);
-      widget.current = null; notify.current(""); render();
-    });
+  }, [render]);
+
+  useEffect(() => {
+    // The login card animates in, so retry on animation frames until it has a width.
+    let tries = 0;
+    const attempt = () => {
+      render();
+      if (widget.current === null && tries++ < 120) frame.current = requestAnimationFrame(attempt);
+    };
+    attempt();
+
+    const observer = new MutationObserver(reset);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    const resize = new ResizeObserver(() => {
-      const size = host.current && host.current.clientWidth < 300 ? "compact" : "flexible";
-      if (widget.current === null || size === widgetSize.current) return;
-      window.turnstile?.remove(widget.current); widget.current = null; notify.current(""); render();
+
+    const resize = new ResizeObserver((entries) => {
+      const width = Math.round(entries[0].contentRect.width);
+      if (widget.current === null || Math.abs(width - lastWidth.current) < 12) return;
+      // Re-mount so the widget re-measures instead of keeping a stale width.
+      if (settle.current) clearTimeout(settle.current);
+      settle.current = setTimeout(reset, 180);
     });
     if (host.current) resize.observe(host.current);
-    return () => { observer.disconnect(); resize.disconnect(); if (widget.current !== null) window.turnstile?.remove(widget.current); widget.current = null; };
-  }, [render]);
+
+    return () => {
+      cancelAnimationFrame(frame.current);
+      if (settle.current) clearTimeout(settle.current);
+      observer.disconnect();
+      resize.disconnect();
+      if (widget.current !== null) window.turnstile?.remove(widget.current);
+      widget.current = null;
+    };
+  }, [render, reset]);
+
   return <div className="human-verification">
     <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={render} onError={() => { notify.current(""); setError("Cloudflare belum dapat dimuat. Periksa koneksi atau pemblokir konten, lalu muat ulang."); }} />
     <div ref={host} className="human-verification__widget" aria-label="Verifikasi manusia oleh Cloudflare" />

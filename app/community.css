@@ -200,9 +200,16 @@ html[data-theme="dark"] .anime-theme { color-scheme: dark; }
 
 html { scrollbar-gutter: stable; }
 
-.human-verification { width: 100%; min-width: 0; margin-block: 20px; }
-.human-verification__widget { min-height: 65px; width: 100%; }
-.human-verification > p, .human-verification noscript { font-size: 13px; line-height: 1.65; color: var(--color-error); margin-top: 12px; }
+.human-verification { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; min-width: 0; margin-block: 20px; }
+.human-verification__widget { display: flex; justify-content: center; align-items: center; width: 100%; min-width: 0; min-height: 65px; }
+.human-verification__widget > div { margin-inline: auto; max-width: 100%; }
+.human-verification__widget iframe { display: block; margin-inline: auto; }
+/* Small phones: give the verification row the card's full width so the
+   horizontal widget never collapses into a 150px square on the left. */
+@media (max-width: 26rem) {
+  .admin-login .human-verification { width: auto; margin-inline: -24px; }
+}
+.human-verification > p, .human-verification noscript { font-size: 13px; line-height: 1.65; color: var(--color-error); margin: 0; text-align: center; }
 .docs-verification { max-width: 480px; padding-block: clamp(48px, 8vw, 96px); margin-inline: auto; }
 .docs-verification > img { margin-bottom: 28px; }
 .docs-verification__eyebrow { color: var(--color-accent); font: 500 11px/1.6 var(--font-outlier); letter-spacing: .08em; }
