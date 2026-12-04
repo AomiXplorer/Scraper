@@ -3,7 +3,28 @@
  * Stored in Upstash Redis under the existing `scr:` namespace.
  */
 
-export type UserRole = "user" | "admin";
+export type UserRole = "free" | "premium" | "admin";
+
+export const USER_ROLES: readonly UserRole[] = ["free", "premium", "admin"] as const;
+
+export const ROLE_LABELS: Record<UserRole, string> = { free: "Free", premium: "Premium", admin: "Admin" };
+
+/** Admin: platform owner. Premium: paid tier, unlocks premium endpoints. Free: default. */
+export function isAdminRole(role: UserRole | null | undefined): boolean {
+  return role === "admin";
+}
+
+/** Premium and admin both clear the premium endpoint gate. */
+export function hasPremiumRole(role: UserRole | null | undefined): boolean {
+  return role === "premium" || role === "admin";
+}
+
+export function normalizeRole(value: unknown): UserRole {
+  if (value === "admin") return "admin";
+  if (value === "premium") return "premium";
+  // Legacy rows stored "user" for everyone who was not an admin.
+  return "free";
+}
 export type UserStatus = "active" | "disabled";
 
 export interface UserRow {

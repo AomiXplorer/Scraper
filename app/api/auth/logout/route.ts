@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { assertSameOrigin, errorResponse, jsonResponse } from "@/lib/accounts/guard";
 import { sessions } from "@/lib/accounts/store";
 import { USER_COOKIE, clearUserCookie } from "@/lib/accounts/session";
+import { ADMIN_COOKIE } from "@/lib/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +22,9 @@ export async function POST(request: Request): Promise<Response> {
       await sessions.destroy(id).catch(() => undefined);
     }
     await clearUserCookie();
+    // Sign out completely: an env admin cookie must not survive a user logout,
+    // otherwise the next person on this device inherits admin rights.
+    store.delete(ADMIN_COOKIE);
     return jsonResponse({ ok: true });
   } catch (error) {
     return errorResponse(error);

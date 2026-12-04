@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { assertSameOrigin, clientIp, errorResponse, jsonResponse, readJsonBody, RequestError, requireString } from "@/lib/accounts/guard";
-import { ADMIN_COOKIE, checkAdminCredentials, createSessionValue } from "@/lib/auth";
+import { ADMIN_COOKIE, checkAdminCredentials, createSessionValue, provisionEnvAdminSession } from "@/lib/auth";
 import { verificationConfigured, VerificationError, verifyTurnstile } from "@/lib/verification";
 import { hashIpAddress, recordAudit, sessions, users } from "@/lib/accounts/store";
 import { burnPasswordCheck, verifyPassword } from "@/lib/accounts/password";
@@ -58,7 +58,10 @@ export async function POST(request: Request): Promise<Response> {
         maxAge: 12 * 60 * 60,
       });
       await recordAudit("admin.login", { actor: "env", ip_hash: hashIpAddress(ip) });
-      return jsonResponse({ ok: true, redirect: "/admin", user: null });
+      // Sign the owner into a real admin account too, so /docs and /dashboard
+      // recognise the session instead of asking for the password again.
+      const adminUser = await provisionEnvAdminSession(request);
+      return jsonResponse({ ok: true, redirect: "/admin", user: adminUser });
     }
 
     const user = identifier.includes("@")

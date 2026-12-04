@@ -149,7 +149,7 @@ export function AccountDashboard({ initial }: { initial: MeResponse }) {
             <dt>Username</dt><dd>{user.username}</dd>
             <dt>Email</dt><dd>{user.email}</dd>
             <dt>User ID</dt><dd><code>{user.id}</code></dd>
-            <dt>Role</dt><dd><span className={`badge badge--${user.role === "admin" ? "premium" : "free"}`}>{user.role}</span></dd>
+            <dt>Role</dt><dd><span className={`badge badge--${user.role === "free" ? "free" : "premium"}`}>{user.role === "admin" ? "Admin" : user.role === "premium" ? "Premium" : "Free"}</span></dd>
             <dt>Terdaftar</dt><dd>{formatDate(user.created_at)}</dd>
             <dt>Status</dt><dd><StatusBadge status={user.status} /></dd>
           </dl>

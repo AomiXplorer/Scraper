@@ -31,7 +31,14 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
     const changes: Record<string, unknown> = {};
 
     if (body.role !== undefined) {
-      if (body.role !== "user" && body.role !== "admin") throw new RequestError(400, "VALIDATION_ERROR", "Role harus user atau admin.");
+      if (body.role !== "free" && body.role !== "premium" && body.role !== "admin") {
+        throw new RequestError(400, "VALIDATION_ERROR", "Role harus free, premium, atau admin.");
+      }
+      if (user.role === "admin" && body.role !== "admin") {
+        const rows = await users.list();
+        const admins = rows.filter((row) => row.role === "admin" && row.status === "active");
+        if (admins.length <= 1) throw new RequestError(409, "LAST_ADMIN", "Minimal harus ada satu admin aktif.");
+      }
       patch.role = body.role;
       changes.role = { from: user.role, to: body.role };
     }

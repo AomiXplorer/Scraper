@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { ADMIN_COOKIE, adminConfigured, checkAdminCredentials, createSessionValue, clientIp, hashIp } from "@/lib/auth";
+import { ADMIN_COOKIE, adminConfigured, checkAdminCredentials, createSessionValue, clientIp, hashIp, provisionEnvAdminSession } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { verifyTurnstile, VerificationError } from "@/lib/verification";
 
@@ -48,5 +48,6 @@ export async function POST(request: Request): Promise<Response> {
     maxAge: 12 * 60 * 60,
   });
 
+  await provisionEnvAdminSession(request);
   return Response.json({ ok: true });
 }

@@ -2,8 +2,9 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { db, dbEnabled } from "@/lib/db";
 import { ApiError } from "@/lib/scraper/errors";
-import { apiKeys, hashSecret } from "@/lib/accounts/store";
-import { currentSession } from "@/lib/accounts/session";
+import { apiKeys, hashSecret, sessions, users } from "@/lib/accounts/store";
+import { currentSession, envAdminEmails, setUserCookie } from "@/lib/accounts/session";
+import { publicUser, type PublicUser } from "@/lib/accounts/types";
 import { clientIp as resolveClientIp } from "@/lib/accounts/guard";
 import { DEFAULT_KEY_RATE_LIMIT, type KeyType } from "@/lib/accounts/types";
 
@@ -65,13 +66,17 @@ export async function hasEnvAdminSession(): Promise<boolean> {
 }
 
 /**
- * Admin access = env-password session OR a signed-in user whose role is admin.
- * Both paths end here so every admin route shares one gate.
+ * Admin access = a signed-in account whose role is admin, or the legacy
+ * env-password session when nobody is signed in.
+ *
+ * A signed-in account always decides: a free/premium account never inherits
+ * admin rights from an old env cookie left in the same browser, which is how a
+ * normal user could open /admin after the owner had used the same device.
  */
 export async function isAdmin(): Promise<boolean> {
-  if (await hasEnvAdminSession()) return true;
-  const active = await currentSession();
-  return active?.user.role === "admin" && active.user.status === "active";
+  const active = await currentSession().catch(() => null);
+  if (active) return active.user.role === "admin" && active.user.status === "active";
+  return hasEnvAdminSession();
 }
 
 export async function requireAdmin(): Promise<void> {
@@ -82,6 +87,51 @@ export async function requireAdmin(): Promise<void> {
     });
   }
   throw new ApiError("UNAUTHORIZED", "Admin session required");
+}
+
+/**
+ * The env password (`ADMIN_USERNAME` / `ADMIN_PASSWORD`) is the owner credential,
+ * not an account. Signing in with it also signs the owner into a real admin
+ * account so the docs, dashboard and admin panel share one session instead of
+ * asking the owner to log in a second time.
+ *
+ * Returns the linked account, or null when the account store is unavailable (the
+ * env cookie alone still works in that case).
+ */
+export async function provisionEnvAdminSession(request?: Request): Promise<PublicUser | null> {
+  const username = process.env.ADMIN_USERNAME?.trim() || "admin";
+  const email = (envAdminEmails()[0] ?? `${username.toLowerCase()}@aomi.local`).toLowerCase();
+  try {
+    let user = await users.findByEmail(email);
+    if (!user) {
+      const base = username.toLowerCase().replace(/[^a-z0-9._-]/g, "") || "admin";
+      for (let attempt = 0; attempt < 5 && !user; attempt += 1) {
+        try {
+          user = await users.create({
+            username: attempt === 0 ? base : `${base}${attempt + 1}`,
+            email,
+            // The env password is the only credential for this account.
+            password_hash: crypto.randomBytes(32).toString("hex"),
+            role: "admin",
+          });
+        } catch (error) {
+          if ((error as { code?: string }).code !== "CONFLICT") throw error;
+        }
+      }
+    } else if (user.role !== "admin" || user.status !== "active") {
+      user = (await users.update(user.id, { role: "admin", status: "active" })) ?? user;
+    }
+    if (!user) return null;
+    const { id } = await sessions.create(user.id, {
+      ip_hash: null,
+      user_agent: request?.headers.get("user-agent") ?? null,
+    });
+    await setUserCookie(id);
+    return publicUser(user);
+  } catch (error) {
+    console.error("auth: env admin session provisioning failed", error);
+    return null;
+  }
 }
 
 /** Who performed an admin action, for the audit log. */

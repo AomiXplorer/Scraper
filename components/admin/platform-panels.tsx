@@ -121,6 +121,9 @@ export function UsersPanel() {
         <input className="input" placeholder="Cari username atau email" value={query} onChange={(event) => setQuery(event.target.value)} />
         <button type="button" className="key key--ghost" onClick={() => void load()}>Muat ulang</button>
       </div>
+      <p className="small admin-role-legend">
+        Free: endpoint gratis saja. Premium: semua endpoint premium terbuka. Admin: kelola user, key, dan endpoint.
+      </p>
 
       <div className="admin-scraper-table">
         <table className="table">
@@ -143,7 +146,22 @@ export function UsersPanel() {
                   <p className="small">{user.email}</p>
                   <p className="small mono">{user.id}</p>
                 </td>
-                <td><Badge tone={user.role === "admin" ? "premium" : "free"}>{user.role}</Badge></td>
+                <td>
+                  <select
+                    className="select"
+                    value={user.role}
+                    aria-label={`Role ${user.username}`}
+                    onChange={(event) => {
+                      const role = event.target.value;
+                      if (role === user.role) return;
+                      void act(`/api/admin/users/${user.id}`, { method: "PATCH", body: JSON.stringify({ role }) }, `Role ${user.username} jadi ${role}.`);
+                    }}
+                  >
+                    <option value="free">Free</option>
+                    <option value="premium">Premium</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </td>
                 <td><Badge tone={user.status === "active" ? "active" : "revoked"}>{user.status}</Badge></td>
                 <td>
                   <p>{user.quota_limit === null ? "Unlimited" : `${user.quota_limit}/hari`}</p>
@@ -176,13 +194,6 @@ export function UsersPanel() {
                   <div className="admin-stack">
                     <button type="button" className="copy" onClick={() => void openDetail(user.id)}>
                       {expanded === user.id ? "Tutup" : "Detail"}
-                    </button>
-                    <button
-                      type="button"
-                      className="copy"
-                      onClick={() => void act(`/api/admin/users/${user.id}`, { method: "PATCH", body: JSON.stringify({ role: user.role === "admin" ? "user" : "admin" }) }, `Role ${user.username} diubah.`)}
-                    >
-                      {user.role === "admin" ? "Jadikan user" : "Jadikan admin"}
                     </button>
                     <button
                       type="button"

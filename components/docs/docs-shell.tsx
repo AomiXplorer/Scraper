@@ -185,7 +185,7 @@ export function DocsShell({
             <span className="aomi-docs__avatar" aria-hidden="true">{user.username.slice(0, 1).toUpperCase()}</span>
             <span>
               <strong>{user.username}</strong>
-              <small>{user.role === "admin" ? "Admin" : "Free plan"}</small>
+              <small>{user.role === "admin" ? "Admin" : user.role === "premium" ? "Premium plan" : "Free plan"}</small>
             </span>
           </div>
         ) : (

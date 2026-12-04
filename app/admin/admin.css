@@ -77,3 +77,5 @@
 .admin-delete-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 28px; }
 .anime-theme .key--danger { background: var(--color-error); border-color: var(--color-error); color: var(--color-paper); }
 .anime-theme .key--danger:hover { background: var(--color-error-wash); color: var(--color-error); border-color: var(--color-error); }
+
+.admin-role-legend { margin: 0 0 14px; color: var(--color-muted); }

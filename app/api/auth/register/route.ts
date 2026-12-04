@@ -32,7 +32,7 @@ export async function POST(request: Request): Promise<Response> {
     if (await users.findByUsername(username)) throw new RequestError(409, "USERNAME_TAKEN", "Username sudah dipakai.");
 
     const password_hash = await hashPassword(password);
-    const role = isEnvAdminEmail(email) ? "admin" : "user";
+    const role = isEnvAdminEmail(email) ? "admin" : "free";
     const user = await users.create({ username, email, password_hash, role });
 
     const { id } = await sessions.create(user.id, {

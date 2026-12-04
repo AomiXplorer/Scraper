@@ -15,6 +15,7 @@ import {
   type UserRow,
   type UserStatus,
   nextUtcReset,
+  normalizeRole,
   utcDay,
 } from "@/lib/accounts/types";
 
@@ -123,7 +124,7 @@ function normalizeUser(raw: unknown): UserRow | null {
   if (!row || typeof row.id !== "string") return null;
   return {
     ...row,
-    role: (row.role === "admin" ? "admin" : "user") as UserRole,
+    role: normalizeRole(row.role),
     status: (row.status === "disabled" ? "disabled" : "active") as UserStatus,
     quota_limit: row.quota_limit === null ? null : Number.isFinite(Number(row.quota_limit)) ? Number(row.quota_limit) : DEFAULT_DAILY_QUOTA,
   };
@@ -190,7 +191,7 @@ export const users = {
       email,
       email_lower: emailLower,
       password_hash: input.password_hash,
-      role: input.role ?? "user",
+      role: input.role ?? "free",
       status: "active",
       quota_limit: input.quota_limit === undefined ? DEFAULT_DAILY_QUOTA : input.quota_limit,
       created_at: now,

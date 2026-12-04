@@ -79,7 +79,7 @@ export default function PricingPage() {
         <h1>Beli API key.</h1>
         <p className="aomi-docs__lede">
           Empat paket, satu tombol beli. Pilih paket, kirim pesan WhatsApp, lalu admin menerbitkan key-nya
-          untuk akunmu. Key tampil di dashboard begitu aktif.
+          dan mengaktifkan role Premium di akunmu. Key tampil di dashboard begitu aktif.
         </p>
         <p className="pricing__contact">
           WhatsApp admin{" "}

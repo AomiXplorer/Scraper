@@ -2,6 +2,7 @@ import { apiKeys, hashSecret, usage, users, whitelist } from "@/lib/accounts/sto
 import { clientIp } from "@/lib/accounts/guard";
 import {
   DEFAULT_KEY_RATE_LIMIT,
+  hasPremiumRole,
   DEFAULT_LIMITED_DAILY_CAP,
   isPremiumUsable,
   nextUtcReset,
@@ -150,7 +151,8 @@ async function authorizeRecord(record: ApiKeyRecord, endpoint: EndpointConfig, i
     }
   }
 
-  const isPremiumKey = record.type === "premium" && isPremiumUsable(record, now);
+  // Premium access comes from either a premium key or a premium/admin account role.
+  const isPremiumKey = (record.type === "premium" && isPremiumUsable(record, now)) || hasPremiumRole(user?.role);
   if (endpoint.access === "premium" && !isPremiumKey) {
     throw premiumRequired(endpoint.endpoint_id);
   }
@@ -180,7 +182,7 @@ async function authorizeRecord(record: ApiKeyRecord, endpoint: EndpointConfig, i
     username: user?.username ?? null,
     keyId: record.id,
     keyPrefix: record.prefix,
-    keyType: record.type,
+    keyType: isPremiumKey ? "premium" : record.type,
     rateLimit: record.rate_limit || DEFAULT_KEY_RATE_LIMIT,
     quota,
     endpointAccess: endpoint.access,
