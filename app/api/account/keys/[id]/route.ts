@@ -1,7 +1,7 @@
 import { assertSameOrigin, errorResponse, jsonResponse, readJsonBody, RequestError, requireString } from "@/lib/accounts/guard";
 import { apiKeys, recordAudit } from "@/lib/accounts/store";
 import { requireUser } from "@/lib/accounts/session";
-import { viewKey, type ApiKeyRecord } from "@/lib/accounts/types";
+import { hasPremiumRole, viewKey, type ApiKeyRecord } from "@/lib/accounts/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,7 +40,10 @@ export async function POST(request: Request, context: Context): Promise<Response
     const { id } = await context.params;
     const record = await ownedKey(user.id, id);
     if (record.status === "revoked") throw new RequestError(400, "KEY_REVOKED", "Key yang sudah dicabut tidak bisa diregenerasi. Buat key baru.");
-    const rotated = await apiKeys.regenerate(record.id);
+    const body = await readJsonBody(request);
+    const customKey = typeof body.customKey === "string" ? body.customKey : "";
+    if (customKey && !hasPremiumRole(user.role)) throw new RequestError(403, "PREMIUM_REQUIRED", "API key custom hanya untuk Premium dan admin.");
+    const rotated = await apiKeys.regenerate(record.id, customKey || undefined);
     if (!rotated) throw new RequestError(404, "NOT_FOUND", "API key tidak ditemukan.");
     await recordAudit("key.regenerate_self", { user_id: user.id, key_id: record.id });
     return jsonResponse({ ok: true, key: rotated.secret, record: viewKey(rotated.record) });

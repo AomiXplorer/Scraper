@@ -1,4 +1,4 @@
-import { assertSameOrigin, errorResponse, jsonResponse, readJsonBody, RequestError, requireString } from "@/lib/accounts/guard";
+import { assertSameOrigin, errorResponse, jsonResponse, readJsonBody, RequestError } from "@/lib/accounts/guard";
 import { apiKeys, recordAudit, usage } from "@/lib/accounts/store";
 import { requireUser } from "@/lib/accounts/session";
 import { hasPremiumRole, viewKey } from "@/lib/accounts/types";
@@ -23,11 +23,10 @@ export async function POST(request: Request): Promise<Response> {
     assertSameOrigin(request);
     const user = await requireUser();
     const body = await readJsonBody(request);
-    const name = requireString(body.name, "Nama API key", 60);
-    const customKey = typeof body.customKey === "string" ? body.customKey.trim() : "";
+    const name = "API key";
+    const customKey = typeof body.customKey === "string" ? body.customKey : "";
 
-    // Choosing the key body is a Premium/admin privilege. Free accounts always get a
-    // generated secret, so nobody can squat on a readable or guessable key for free.
+    // Free accounts receive generated secrets; only Premium/admin choose the whole secret.
     if (customKey && !hasPremiumRole(user.role)) {
       throw new RequestError(403, "PREMIUM_REQUIRED", "API key custom hanya untuk akun Premium dan admin. Akun gratis memakai key acak.");
     }

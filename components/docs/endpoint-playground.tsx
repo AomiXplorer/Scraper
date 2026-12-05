@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { AccountKeySelector } from "./account-key-selector";
 import { useEndpointRequest } from "./request-context";
 
 interface RunResult {
@@ -21,7 +22,8 @@ const SAMPLE_KEYS = ["Authorization", "x-api-key", "content-type", "x-quota-limi
 
 export function EndpointPlayground() {
   const pathname = usePathname();
-  const { endpoint, userKeys, signedIn, method, setMethod, values, setValues, source, setSource, manualKey, setManualKey, vault, selectedKey, needsPaste, activeKey, keyType, url, body } = useEndpointRequest();
+  const account = useEndpointRequest();
+  const { endpoint, signedIn, method, setMethod, values, setValues, selectedKey, activeKey, keyType, url, body } = account;
   const [gate, setGate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -139,52 +141,11 @@ export function EndpointPlayground() {
     <div className="docs-panel" id="playground">
       <h2>API Playground</h2>
       <p className="play-hint">
-        Request dikirim dari browser ini ke <code>{endpoint.path}</code>. Secret API key tidak pernah ditulis ke URL atau log.
+        Request dikirim dari browser ini ke <code>{endpoint.path}</code>. Playground memakai header Authorization; tombol Salin path menyediakan URL dengan apikey.
       </p>
 
       <div className="play-form">
-        <div className="play-field">
-          <label htmlFor="play-source">API key</label>
-          <select id="play-source" value={source} onChange={(event) => setSource(event.target.value)} disabled={!signedIn}>
-            {!signedIn ? <option value="">Masuk dulu untuk memakai key-mu</option> : null}
-            {signedIn && userKeys.length === 0 ? <option value="">Belum ada key</option> : null}
-            {userKeys.map((entry) => (
-              <option key={entry.id} value={entry.id}>
-                {entry.name} · {entry.type}
-                {entry.status === "active" ? "" : ` · ${entry.status}`}
-                {vault.some((stored) => stored.id === entry.id) ? " · sesi ini" : ""}
-              </option>
-            ))}
-            <option value="manual">Tempel key manual</option>
-          </select>
-          {signedIn && userKeys.length > 0 ? (
-            <p className="play-hint">
-              Key yang tersedia di sesi browser terisi otomatis ke request dan cURL. Untuk key dari sesi lain, tempel secret-nya sekali.
-            </p>
-          ) : null}
-          {signedIn && userKeys.length === 0 ? <p className="play-hint">Kamu belum punya API key. Buat di Dashboard, lalu kembali ke sini.</p> : null}
-          {!signedIn ? (
-            <p className="play-hint">
-              Setiap endpoint butuh API key. <button type="button" className="play-gate__inline" onClick={() => setGate(true)}>Masuk atau daftar</button> untuk membuat key gratis.
-            </p>
-          ) : null}
-          {needsPaste ? <p className="play-hint">Secret key ini tidak disimpan di browser. Tempel key-nya di bawah.</p> : null}
-        </div>
-
-        {(signedIn && (source === "manual" || needsPaste)) ? (
-          <div className="play-field">
-            <label htmlFor="play-manual-key">Secret API key</label>
-            <input
-              id="play-manual-key"
-              type="password"
-              autoComplete="off"
-              spellCheck={false}
-              value={manualKey}
-              onChange={(event) => setManualKey(event.target.value)}
-              placeholder="aomix_..."
-            />
-          </div>
-        ) : null}
+        <AccountKeySelector state={account} />
 
         <div className="play-field">
           <label htmlFor="play-method">Method</label>

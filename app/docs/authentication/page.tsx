@@ -15,26 +15,19 @@ export default function AuthenticationPage() {
       <h2>Mengirim key</h2>
       <p>
         Kirim key di header <code>Authorization: Bearer</code>. Header <code>x-api-key</code> tetap diterima
-        untuk kompatibilitas dengan bot lama. Key tidak pernah ditaruh di URL, log, atau pesan error.
+        untuk kompatibilitas dengan bot lama. URL hasil Salin path memakai parameter apikey; kedua cara menggunakan pemeriksaan akses, kuota, dan whitelist yang sama.
       </p>
       <pre className="code-block">{`curl https://vierraapi.my.id/api/v1/s/youtube?query=anime \\
   -H "Authorization: Bearer aomix_xxxxxxxxxxxxxxxx"`}</pre>
 
       <h2>Mendapatkan key</h2>
       <p>
-        Daftar di <Link href="/register">/register</Link>, lalu buat key di{" "}
-        <Link href="/dashboard">dashboard</Link>. Setiap key berawalan <code>aomix_</code>. Akun gratis
-        mendapat key acak 22 karakter yang dibuat otomatis oleh server. Akun <strong>Premium</strong> dan
-        admin boleh memilih isi key-nya sendiri (8 sampai 40 huruf kecil, angka, <code>-</code> atau{" "}
-        <code>_</code>) selama belum dipakai akun lain. Key yang dibuat sendiri selalu bertipe{" "}
-        <strong>Free</strong>; secret ditampilkan satu kali dan server hanya menyimpan hash-nya.
+        Daftar di <Link href="/register">/register</Link> untuk mendapatkan API key Free otomatis dengan awalan <code>aomix_</code>.
+        Akun Premium dan admin dapat membuat atau mengganti key utuh di <Link href="/dashboard">dashboard</Link>:
+        1–128 karakter tanpa spasi, huruf besar/kecil dipertahankan, dan tidak ada awalan wajib.
+        Contoh <code>Vierraachans</code> disimpan persis seperti itu. Key harus unik; secret ditampilkan saat dibuat dan server menyimpan hash-nya.
       </p>
-      <p>
-        <strong>Premium API Key</strong> hanya diterbitkan admin dari panel admin, dengan masa berlaku
-        (1/7/30/90/180/365 hari, tanggal khusus, atau lifetime). User tidak punya cara mengubah tipe,
-        expiration, atau akses Premium miliknya sendiri. Paket premium dibeli lewat WhatsApp; lihat{" "}
-        <Link href="/docs/pricing">Harga &amp; paket</Link>.
-      </p>
+      <p>Paket Premium dibeli melalui QRIS di <Link href="/docs/pricing">Harga &amp; paket</Link>. Mengubah secret key tidak mengubah paket, kuota, masa aktif, atau hak akses akun.</p>
 
       <h2>Scraper tanpa key</h2>
       <p>

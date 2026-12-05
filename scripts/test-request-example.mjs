@@ -18,7 +18,10 @@ for (const method of ["GET", "POST"]) {
   const url = new URL(args[2]);
   assert.equal(url.origin, "https://vierraapi.my.id");
   assert.equal(url.pathname, endpoint.path);
-  assert(!url.href.includes(key), "The API key must never be in a URL");
+  assert(!url.href.includes(key), "cURL keeps its key in a header");
+  const copied = new URL(example.shareUrl);
+  assert.equal(copied.origin, url.origin);
+  assert.equal(copied.searchParams.get("apikey"), key);
   assert(args.includes(`Authorization: Bearer ${key}`));
   if (method === "GET") {
     assert.equal(url.searchParams.get("prompt"), values.prompt);
@@ -33,3 +36,7 @@ for (const method of ["GET", "POST"]) {
 }
 assert(argumentsFor(requestExample(endpoint, "GET", {}, "https://example.test", "").curl).includes("Authorization: Bearer YOUR_API_KEY"));
 console.log("Request examples passed: complete URLs, GET query, POST JSON, actual key headers, guest placeholder, and shell-safe Unicode/quotes without executing user text.");
+
+const special = requestExample(endpoint, "GET", values, "https://example.test", "Vi&?/#%'\"+");
+assert.equal(new URL(special.shareUrl).searchParams.get("apikey"), "Vi&?/#%'\"+");
+assert.equal(new URL(special.shareUrl).searchParams.get("prompt"), values.prompt);

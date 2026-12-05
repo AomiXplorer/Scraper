@@ -6,7 +6,7 @@ import { RequestProvider } from "@/components/docs/request-context";
 import { RequestExample } from "@/components/docs/request-example";
 import { apiKeys } from "@/lib/accounts/store";
 import { currentSession } from "@/lib/accounts/session";
-import { derivedKeyStatus, type EndpointAccess } from "@/lib/accounts/types";
+import { derivedKeyStatus, hasPremiumRole, viewKey, type EndpointAccess } from "@/lib/accounts/types";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +71,7 @@ export default async function RestReference({ params }: { params: Promise<{ id: 
       key={endpoint.id}
       endpoint={endpoint}
       signedIn={Boolean(active)}
-      userKeys={keys.map(record => ({ id: record.id, name: record.name, type: record.type, status: derivedKeyStatus(record), masked: `${record.prefix}••••` }))}
+      userKeys={keys.map(record => ({ id: record.id, name: record.name, type: active && hasPremiumRole(active.user.role) ? "premium" : record.type, status: derivedKeyStatus(record), masked: viewKey(record).masked }))}
     >
       <article className="docs-detail">
         <div style={{ minWidth: 0 }}>

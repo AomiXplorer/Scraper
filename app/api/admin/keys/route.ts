@@ -1,6 +1,6 @@
 import { adminActor, requireAdmin } from "@/lib/auth";
 import { apiKeys, recordAudit, users } from "@/lib/accounts/store";
-import { errorResponse, jsonResponse, readJsonBody, RequestError, requireString, assertSameOrigin } from "@/lib/accounts/guard";
+import { errorResponse, jsonResponse, readJsonBody, RequestError, assertSameOrigin } from "@/lib/accounts/guard";
 import { EXPIRY_CHOICES, viewKey, type KeyType } from "@/lib/accounts/types";
 import { resolveExpiry } from "@/lib/accounts/admin";
 
@@ -33,7 +33,7 @@ export async function POST(request: Request): Promise<Response> {
     const actor = await adminActor();
     const body = await readJsonBody(request);
 
-    const name = requireString(body.name, "Nama API key", 60);
+    const name = "API key";
     const type: KeyType = body.type === "premium" ? "premium" : body.type === "free" ? "free" : "free";
     const rawUser = typeof body.userId === "string" ? body.userId.trim() : "";
     const userId = rawUser && rawUser !== "owner" ? rawUser : null;
@@ -46,7 +46,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const expires_at = resolveExpiry(body.expiresIn, body.expiresAt);
     // Admin may hand out a chosen key body too; the same format and uniqueness rules apply.
-    const customKey = typeof body.customKey === "string" ? body.customKey.trim() : "";
+    const customKey = typeof body.customKey === "string" ? body.customKey : "";
     const { record, secret } = await apiKeys.create({
       userId,
       name,

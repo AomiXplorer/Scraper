@@ -230,7 +230,7 @@ export function UsersPanel() {
             <tbody>
               {detail.keys.map((key) => (
                 <tr key={key.id}>
-                  <td>{key.name}<p className="small mono">{key.masked}</p></td>
+                  <td><code>{key.masked}</code></td>
                   <td><Badge tone={key.type === "premium" ? "premium" : "free"}>{key.type}</Badge></td>
                   <td><Badge tone={key.derived_status === "active" ? "active" : key.derived_status === "expired" ? "expired" : "revoked"}>{key.derived_status}</Badge></td>
                   <td className="small">{when(key.created_at)}</td>
@@ -301,7 +301,7 @@ export function KeysPanel({ premiumOnly = false }: { premiumOnly?: boolean }) {
       {error ? <p className="notice notice--error">{error}</p> : null}
       {issued ? (
         <div className="notice">
-          <p>Secret untuk <strong>{issued.name}</strong> — tampil sekali:</p>
+          <p>API key — tampil sekali:</p>
           <p className="mono" style={{ overflowWrap: "anywhere" }}>{issued.secret}</p>
           <button type="button" className="copy" onClick={() => void navigator.clipboard?.writeText(issued.secret)}>Salin</button>
           <button type="button" className="copy" onClick={() => setIssued(null)}>Tutup</button>
@@ -319,7 +319,6 @@ export function KeysPanel({ premiumOnly = false }: { premiumOnly?: boolean }) {
               method: "POST",
               body: JSON.stringify({
                 userId: form.get("userId"),
-                name: form.get("name"),
                 customKey: form.get("customKey"),
                 type: form.get("type"),
                 expiresIn: form.get("expiresIn"),
@@ -344,12 +343,8 @@ export function KeysPanel({ premiumOnly = false }: { premiumOnly?: boolean }) {
             </select>
           </div>
           <div>
-            <label className="field-label" htmlFor="gen-name">Nama key</label>
-            <input id="gen-name" name="name" className="input" placeholder="bot-whatsapp" required maxLength={60} />
-          </div>
-          <div>
-            <label className="field-label" htmlFor="gen-custom">Key custom (opsional)</label>
-            <input id="gen-custom" name="customKey" className="input" placeholder="aomix_botku" maxLength={46} />
+            <label className="field-label" htmlFor="gen-custom">API key custom</label>
+            <input id="gen-custom" name="customKey" className="input" placeholder="Vierraachans" minLength={1} maxLength={128} autoComplete="off" spellCheck={false} />
           </div>
           <div>
             <label className="field-label" htmlFor="gen-type">Tipe akses</label>
@@ -400,7 +395,7 @@ export function KeysPanel({ premiumOnly = false }: { premiumOnly?: boolean }) {
                   {key.owner_username ?? "—"}
                   {key.owner_email ? <p className="small">{key.owner_email}</p> : null}
                 </td>
-                <td>{key.name}<p className="small mono">{key.masked}</p></td>
+                <td><code>{key.masked}</code></td>
                 <td><Badge tone={key.type === "premium" ? "premium" : "free"}>{key.type}</Badge></td>
                 <td><Badge tone={key.derived_status === "active" ? "active" : key.derived_status === "expired" ? "expired" : "revoked"}>{key.derived_status}</Badge></td>
                 <td className="small">{when(key.created_at)}</td>

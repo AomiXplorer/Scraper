@@ -5,6 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { docsFilters, docsFilterUrl } from "@/lib/docs-filters";
 import type { PublicRestEndpoint } from "@/lib/rest-api/public-catalog";
+import { useAccountKey, type PlaygroundKey } from "./use-account-key";
+import { AccountKeySelector } from "./account-key-selector";
+import { requestExample } from "@/lib/request-example";
 import type { EndpointCategory } from "@/lib/rest-api/types";
 
 function AccessBadge({ endpoint }: { endpoint: PublicRestEndpoint }) {
@@ -14,7 +17,7 @@ function AccessBadge({ endpoint }: { endpoint: PublicRestEndpoint }) {
   return <span className="badge badge--free">Free</span>;
 }
 
-function CopyUrl({ path }: { path: string }) {
+function CopyUrl({ endpoint, apiKey }: { endpoint: PublicRestEndpoint; apiKey: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -23,12 +26,14 @@ function CopyUrl({ path }: { path: string }) {
       onClick={async (event) => {
         event.preventDefault();
         event.stopPropagation();
+        const values = Object.fromEntries(endpoint.params.map(param => [param.name, param.example]));
+        const url = requestExample(endpoint, endpoint.method === "POST" ? "POST" : "GET", values, window.location.origin, apiKey).shareUrl;
         try {
-          await navigator.clipboard.writeText(path);
+          await navigator.clipboard.writeText(url);
           setCopied(true);
           setTimeout(() => setCopied(false), 1600);
         } catch {
-          window.prompt("Salin path endpoint", path);
+          window.prompt("Salin URL endpoint + API key", url);
         }
       }}
     >
@@ -40,10 +45,15 @@ function CopyUrl({ path }: { path: string }) {
 export function EndpointCatalog({
   endpoints,
   categories,
+  userKeys = [],
+  signedIn = false,
 }: {
   endpoints: PublicRestEndpoint[];
   categories: EndpointCategory[];
+  userKeys?: PlaygroundKey[];
+  signedIn?: boolean;
 }) {
+  const account = useAccountKey(userKeys, signedIn);
   const params = useSearchParams();
   const { category, q } = docsFilters(params.toString(), categories);
   const [query, setQuery] = useState(q);
@@ -92,6 +102,7 @@ export function EndpointCatalog({
         </p>
       </header>
 
+      {signedIn ? <div className="play-form docs-catalog-key"><AccountKeySelector state={account} prefix="catalog" /><p className="play-hint">Salin path menyertakan URL lengkap dan API key yang dipilih.</p></div> : null}
       <div className="docs-toolbar">
         <label htmlFor="docs-search" className="visually-hidden">
           Cari nama, path, atau deskripsi
@@ -143,7 +154,7 @@ export function EndpointCatalog({
                 <code>{endpoint.path}</code>
                 <p>{endpoint.description}</p>
                 <div className="docs-card__foot">
-                  <CopyUrl path={endpoint.path} />
+                  <CopyUrl endpoint={endpoint} apiKey={account.activeKey} />
                   <span className="play-hint">{endpoint.params.length ? `${endpoint.params.length} parameter` : "Tanpa parameter"}</span>
                   <span className="play-hint" style={{ marginLeft: "auto" }}>Buka docs →</span>
                 </div>

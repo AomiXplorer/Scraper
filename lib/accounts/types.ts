@@ -162,7 +162,7 @@ export function publicUser(row: UserRow): PublicUser {
 
 export function maskKey(prefix: string, id: string): string {
   const tail = id.replace(/-/g, "").slice(-4);
-  return `${prefix || "aomix_"}${"•".repeat(12)}${tail}`;
+  return `${prefix}${"•".repeat(12)}${tail}`;
 }
 
 export function viewKey(record: ApiKeyRecord, now = Date.now()): KeyView {

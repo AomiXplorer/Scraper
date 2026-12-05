@@ -21,15 +21,9 @@ The platform has real accounts, not just an admin password:
 - `/dashboard` shows the account, the daily quota, every API key and the IP whitelist.
 - Users can mint **Free** keys. **Premium** keys are issued automatically after verified checkout or by an admin from `/admin`, per key,
   with an expiration (1/7/30/90/180/365 days, a custom date, or lifetime).
-- Every key is `aomix_` plus a lowercase base36 body. A generated key is 22 characters
-  (`aomix_` + 16, about 82 bits of entropy) and is what a free account always gets; the
-  body is drawn with rejection sampling so no character of the alphabet is favoured.
-- Accounts with the **Premium** or **Admin** role may choose the key body themselves
-  (`customKey` in `POST /api/account/keys`, or the field in `/dashboard` and `/admin`).
-  The prefix is added automatically, the body must be 8 to 40 characters of
-  `a-z 0-9 - _` and cannot be a reserved word (`admin`, `owner`, `api`, ...), and a body
-  already used by any key is refused with `409 KEY_TAKEN`. Free accounts get
-  `403 PREMIUM_REQUIRED` instead of a silently random key.
+- Free registration automatically issues an `aomix_` key followed by 16 random base36 characters (~82 bits of entropy). The registration response returns it once and the browser keeps it in the existing session vault for Docs.
+- Premium/admin accounts choose the **entire** custom secret: 1–128 visible ASCII characters without spaces. Case and symbols are preserved, no prefix is required, and `Vierraachans` remains `Vierraachans`. Free accounts cannot choose custom secrets. Key-name inputs are not required.
+- Creation and custom rotation claim the key hash atomically. Duplicate secrets return `409 KEY_TAKEN` without replacing another account's mapping. `POST /api/account/keys/:id` accepts `customKey` for owned keys, preserving type, expiry and account quota while retiring the old secret.
 - Key bodies, hashing and validation live in `lib/accounts/key-format.ts`; the secret is
   only ever returned once and only its SHA-256 hash is stored.
 - Premium access comes from a valid Premium key or the account's active Premium/Admin role.
@@ -379,7 +373,8 @@ Full examples, including a handler that formats results for a chat, are at
 | `npm run test:api` | 34 end to end checks against `BASE_URL` |
 | `npm run test:security` | Sandbox isolation and SSRF guard checks |
 | `npm run test:billing` | QRIS checkout, settlement and key issuance against a local Redis fixture |
-| `npm run test:keys` | Key format, custom-key rules and uniqueness against a local Redis fixture |
+| `npm run test:keys` | Free/custom formats, atomic uniqueness, rotation and query/header auth against local Redis |
+| `npm run test:key-policy` | Local production build: registration auto-key, role and ownership checks, custom-key routes, query auth; requires `npm run build` and fixture Python requirements |
 
 ## Verification
 
@@ -432,6 +427,6 @@ and `npm run test:docs` for page scope, HTML/RSC/prefetch gating and return-URL 
 
 Each REST reference shows a **Salin path** action and a complete **Salin cURL** example directly below it. The example uses the current site's origin and stays in sync with Playground method, parameters, and selected API key. GET parameters are URL encoded; POST sends JSON. Shell arguments are quoted safely, including prompts containing apostrophes.
 
-For signed-in users, active keys belonging to their account are detected automatically. If the secret was created or regenerated in this browser session, it is inserted into the Authorization header. Older secrets cannot be recovered from server hashes: paste the secret in Playground once to populate the example. Guests and unavailable secrets use the explicit `YOUR_API_KEY` placeholder. Secrets are never placed in request URLs.
+For signed-in users, active keys belonging to their account are detected automatically. If the secret was created or regenerated in this browser session, it is inserted into the Authorization header. Older secrets cannot be recovered from server hashes: paste the secret in Playground once to populate the example. Guests and unavailable secrets use the explicit `YOUR_API_KEY` placeholder. Salin path copies the absolute endpoint URL with an URL-encoded `apikey` parameter and GET examples. cURL keeps credentials in its Authorization header. Query keys use the same authorization policy and are removed before provider validation or forwarding.
 
 Validate the generated commands without calling a provider: `npm run test:request-example`.

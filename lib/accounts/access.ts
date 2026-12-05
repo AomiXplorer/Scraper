@@ -37,7 +37,8 @@ export function extractToken(request: Request): string | null {
   if (header) return header.slice(0, 200);
   const authorization = request.headers.get("authorization")?.trim() ?? "";
   if (/^bearer\s+/i.test(authorization)) return authorization.replace(/^bearer\s+/i, "").trim().slice(0, 200) || null;
-  return null;
+  const queryKey = new URL(request.url).searchParams.get("apikey");
+  return queryKey && queryKey.length <= 200 ? queryKey : null;
 }
 
 /** Legacy `API_KEYS=name:key,name:key` entries keep working as owner-level keys. */

@@ -36,7 +36,7 @@ export function AccountDashboard({ initial }: { initial: MeResponse }) {
   const [error, setError] = useState<string | null>(null);
   const [issued, setIssued] = useState<{ name: string; secret: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [newKeyName, setNewKeyName] = useState("");
+  const [editingKey, setEditingKey] = useState<string | null>(null);
   const [customKey, setCustomKey] = useState("");
   const [newIp, setNewIp] = useState("");
   const [vaultIds, setVaultIds] = useState<string[]>([]);
@@ -78,20 +78,15 @@ export function AccountDashboard({ initial }: { initial: MeResponse }) {
   }
 
   async function createKey() {
-    const name = newKeyName.trim();
-    if (!name) {
-      setError("Beri nama API key dulu.");
-      return;
-    }
-    const custom = canCustom ? customKey.trim() : "";
-    const payload = custom ? { name, customKey: custom } : { name };
-    const body = await call("/api/account/keys", { method: "POST", body: JSON.stringify(payload) }, custom ? "API key custom dibuat. Secret hanya tampil sekali." : "API key dibuat. Secret hanya tampil sekali.");
+    const custom = canCustom ? customKey : "";
+    if (canCustom && !custom) { setError("Isi API key custom yang ingin kamu pakai."); return; }
+    const body = await call(editingKey ? `/api/account/keys/${editingKey}` : "/api/account/keys", { method: "POST", body: JSON.stringify(custom ? { customKey: custom } : {}) }, editingKey ? "API key diperbarui. Key sebelumnya langsung tidak berlaku." : "API key dibuat.");
     if (body && typeof body.key === "string") {
       const record = body.record as KeyView;
       setIssued({ name: record.name, secret: body.key });
       saveVaultKey({ id: record.id, name: record.name, type: record.type, secret: body.key });
       refreshVault();
-      setNewKeyName("");
+      setEditingKey(null);
       setCustomKey("");
     }
   }
@@ -187,42 +182,37 @@ export function AccountDashboard({ initial }: { initial: MeResponse }) {
         </div>
 
         <div className="dash-keyform">
-          <div className="play-field">
-            <label htmlFor="new-key-name">Nama key baru</label>
-            <input
-              id="new-key-name"
-              value={newKeyName}
-              onChange={(event) => setNewKeyName(event.target.value)}
-              placeholder="bot-whatsapp"
-              maxLength={60}
-            />
-          </div>
           {canCustom ? (
             <div className="play-field">
-              <label htmlFor="new-key-custom">Key custom (opsional)</label>
+              <label htmlFor="new-key-custom">API key custom</label>
               <input
                 id="new-key-custom"
                 value={customKey}
                 onChange={(event) => setCustomKey(event.target.value)}
-                placeholder="aomix_botku"
-                maxLength={46}
+                placeholder="Vierraachans"
+                minLength={1}
+                maxLength={128}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
               />
             </div>
           ) : null}
           <button type="button" className="play-send" onClick={() => void createKey()} disabled={busy}>
-            Create API Key
+            {editingKey ? "Simpan API key" : canCustom ? "Buat custom API key" : "Generate API key Free"}
           </button>
+          {editingKey ? <button type="button" className="play-ghost" onClick={() => { setEditingKey(null); setCustomKey(""); }}>Batal</button> : null}
         </div>
         <p className="play-hint">
           {canCustom
-            ? "Kosongkan kolom key custom untuk key acak. Key custom hanya untuk akun Premium dan admin: awalan aomix_ lalu 8 sampai 40 huruf kecil, angka, - atau _."
-            : "Key acak dibuat otomatis dengan awalan aomix_ (22 karakter). Key yang kamu buat sendiri selalu bertipe Free, dan secret ditampilkan satu kali. Key custom hanya untuk akun Premium dan admin."}
+            ? "Tentukan API key utuhmu: 1–128 karakter, huruf besar/kecil, angka, atau simbol tanpa spasi. Tidak ada awalan wajib. Contoh: Vierraachans."
+            : "Saat daftar, API key Free dibuat otomatis dengan awalan aomix_. Kamu juga bisa membuat key acak tambahan. Custom API key tersedia untuk Premium dan admin."}
         </p>
 
         {issued ? (
           <div className="dash-secret" role="status">
             <div>
-              <strong>{issued.name}</strong>
+              <strong>API key kamu</strong>
               <p>Simpan sekarang. Secret tidak bisa dilihat lagi setelah halaman ini ditutup.</p>
             </div>
             <code>{issued.secret}</code>
@@ -235,7 +225,6 @@ export function AccountDashboard({ initial }: { initial: MeResponse }) {
           <table className="dash-table">
             <thead>
               <tr>
-                <th>Name</th>
                 <th>Key</th>
                 <th>Type</th>
                 <th>Status</th>
@@ -248,9 +237,8 @@ export function AccountDashboard({ initial }: { initial: MeResponse }) {
             <tbody>
               {(me.keys ?? []).map((key) => (
                 <tr key={key.id}>
-                  <td>{key.name}</td>
                   <td><code>{key.masked}</code></td>
-                  <td><TypeBadge type={key.type} /></td>
+                  <td><TypeBadge type={canCustom ? "premium" : key.type} /></td>
                   <td><StatusBadge status={key.derived_status} /></td>
                   <td className="dash-muted">{formatDate(key.created_at)}</td>
                   <td className="dash-muted">{key.expires_at ? formatDate(key.expires_at) : "Lifetime"}</td>
@@ -271,6 +259,7 @@ export function AccountDashboard({ initial }: { initial: MeResponse }) {
                       ) : null}
                       {key.derived_status !== "revoked" ? (
                         <>
+                          {canCustom ? <button type="button" className="docs-card__copy" disabled={busy} onClick={() => { setEditingKey(key.id); setCustomKey(""); document.getElementById("new-key-custom")?.focus(); }}>Ubah key</button> : null}
                           <button type="button" className="docs-card__copy" disabled={busy} onClick={() => void regenerate(key)}>
                             Regenerate
                           </button>
@@ -295,7 +284,7 @@ export function AccountDashboard({ initial }: { initial: MeResponse }) {
                 </tr>
               ))}
               {(me.keys?.length ?? 0) === 0 ? (
-                <tr><td colSpan={8} className="dash-muted">Belum ada API key. Buat satu di atas untuk mulai memakai API.</td></tr>
+                <tr><td colSpan={7} className="dash-muted">Belum ada API key. Buat satu di atas untuk mulai memakai API.</td></tr>
               ) : null}
             </tbody>
           </table>

@@ -59,7 +59,7 @@ async function handle(request: Request, context: Context): Promise<Response> {
       throw error;
     }
 
-    const limit = await rateLimit(`req:${grant.keyPrefix ?? ip}`, grant.rateLimit);
+    const limit = await rateLimit(`req:${grant.keyId ?? grant.keyPrefix ?? ip}`, grant.rateLimit);
     rate = limit;
     if (!limit.allowed) {
       status = 429;
@@ -81,6 +81,7 @@ async function handle(request: Request, context: Context): Promise<Response> {
         search.set(key, String(value));
       }
     } else search = new URL(request.url).searchParams;
+    search.delete("apikey"); // Authentication only; never validate or forward the secret upstream.
     const provider = search.get("provider"); search.delete("provider");
     if (provider && provider !== "primary" && provider !== "sanka") { status = 400; return reply(jsonErr(400, "VALIDATION_ERROR", "Provider harus primary atau sanka.")); }
     const { values, errors } = validateParams(endpoint, search);

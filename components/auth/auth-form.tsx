@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { saveVaultKey } from "@/components/docs/key-vault";
+import type { KeyView } from "@/lib/accounts/types";
 import { useState } from "react";
 
 export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: string }) {
@@ -28,12 +30,13 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const body = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; field?: string };
+      const body = (await response.json().catch(() => ({}))) as { ok?: boolean; error?: string; field?: string; key?: string; record?: KeyView };
       if (!response.ok || !body.ok) {
         setError(body.error ?? "Permintaan gagal.");
         setField(body.field ?? null);
         return;
       }
+      if (body.key && body.record) saveVaultKey({ id: body.record.id, name: body.record.name, type: body.record.type, secret: body.key });
       router.push(next && next.startsWith("/") ? next : "/dashboard");
       router.refresh();
     } catch (problem) {
@@ -51,7 +54,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
         <p className="auth-card__lede">
           {mode === "login"
             ? "Masuk untuk mengelola API key, melihat kuota harian, dan mengatur whitelist IP."
-            : "Satu akun untuk semua API key-mu. Kuota default 100 request per hari."}
+            : "Daftar dan dapatkan API key Free otomatis. Kuota default 100 request per hari."}
         </p>
       </header>
 

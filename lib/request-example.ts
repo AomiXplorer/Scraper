@@ -20,5 +20,7 @@ export function requestExample(endpoint: PublicRestEndpoint, method: string, val
     `-H ${shellQuote(`Authorization: Bearer ${key || "YOUR_API_KEY"}`)}`,
   ];
   if (method === "POST") lines.push(`-H ${shellQuote("Content-Type: application/json")}`, `--data-raw ${shellQuote(JSON.stringify(body))}`);
-  return { body, path, curl: lines.join(" \\\n  ") };
+  const copiedUrl = new URL(path, origin);
+  copiedUrl.searchParams.set("apikey", key || "YOUR_API_KEY");
+  return { body, path, shareUrl: copiedUrl.toString(), curl: lines.join(" \\\n  ") };
 }

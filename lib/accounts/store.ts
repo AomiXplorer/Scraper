@@ -125,12 +125,12 @@ async function unusedGeneratedKey(): Promise<{ secret: string; hash: string; pre
 async function customKeySecret(raw: string): Promise<{ secret: string; hash: string; prefix: string }> {
   const checked = customKeyBody(raw);
   if (!checked.ok) throw new RequestError(400, "KEY_FORMAT", checked.message);
-  const secret = `${KEY_PREFIX}${checked.body}`;
+  const secret = checked.body;
   const hash = hashSecret(secret);
   if (Number(await redis("EXISTS", keyHashKey(hash))) !== 0) {
     throw new RequestError(409, "KEY_TAKEN", "Key itu sudah dipakai akun lain. Pilih yang berbeda.");
   }
-  return { secret, hash, prefix: secret.slice(0, 12) };
+  return { secret, hash, prefix: secret.length > 4 ? secret.slice(0, Math.min(6, secret.length - 4)) : "" };
 }
 
 export function newId(): string {
@@ -398,7 +398,7 @@ function normalizeKey(raw: unknown): ApiKeyRecord | null {
 
 export interface CreateKeyInput {
   userId: string | null;
-  name: string;
+  name?: string;
   type: KeyType;
   expires_at?: string | null;
   rate_limit?: number;
@@ -444,12 +444,12 @@ export const apiKeys = {
 
   async create(input: CreateKeyInput): Promise<{ record: ApiKeyRecord; secret: string }> {
     assertStore();
-    const generated = input.customKey?.trim() ? await customKeySecret(input.customKey) : await unusedGeneratedKey();
+    const generated = input.customKey ? await customKeySecret(input.customKey) : await unusedGeneratedKey();
     const now = new Date().toISOString();
     const record: ApiKeyRecord = {
       id: newId(),
       user_id: input.userId,
-      name: input.name.trim().slice(0, 60),
+      name: input.name?.trim().slice(0, 60) || "API key",
       key_hash: generated.hash,
       prefix: generated.prefix,
       type: input.type,
@@ -462,13 +462,17 @@ export const apiKeys = {
       last_used_at: null,
       created_by: input.created_by ?? null,
     };
-    const commands: (string | number)[][] = [
-      ["SET", keyKey(record.id), JSON.stringify(record)],
-      ["SET", keyHashKey(record.key_hash), record.id],
-      ["SADD", KEY_SET, record.id],
-    ];
-    if (record.user_id) commands.push(["SADD", userKeysSet(record.user_id), record.id]);
-    await redisPipeline(commands);
+    // Claim the hash and write its owner/record atomically. Two identical custom
+    // requests must never overwrite one another's key-to-account mapping.
+    const created = await redis("EVAL", `
+if redis.call('EXISTS', KEYS[2]) == 1 then return 0 end
+redis.call('SET', KEYS[1], ARGV[2])
+redis.call('SET', KEYS[2], ARGV[1])
+redis.call('SADD', KEYS[3], ARGV[1])
+if ARGV[3] == '1' then redis.call('SADD', KEYS[4], ARGV[1]) end
+return 1
+`, 4, keyKey(record.id), keyHashKey(record.key_hash), KEY_SET, userKeysSet(record.user_id || "owner"), record.id, JSON.stringify(record), record.user_id ? "1" : "0");
+    if (Number(created) !== 1) throw new RequestError(409, "KEY_TAKEN", "API key ini sudah dipakai. Pilih key yang berbeda.");
     return { record, secret: generated.secret };
   },
 
@@ -487,11 +491,12 @@ export const apiKeys = {
   },
 
   /** Rotate the secret but keep id, owner, type, expiry and history. */
-  async regenerate(id: string): Promise<{ record: ApiKeyRecord; secret: string } | null> {
+  async regenerate(id: string, customKey?: string): Promise<{ record: ApiKeyRecord; secret: string } | null> {
     assertStore();
     const existing = await apiKeys.byId(id);
     if (!existing) return null;
-    const generated = await unusedGeneratedKey();
+    if (existing.status === "revoked") throw new RequestError(400, "KEY_REVOKED", "Key sudah dicabut.");
+    const generated = customKey ? await customKeySecret(customKey) : await unusedGeneratedKey();
     const next: ApiKeyRecord = {
       ...existing,
       key_hash: generated.hash,
@@ -500,11 +505,19 @@ export const apiKeys = {
       active: true,
       updated_at: new Date().toISOString(),
     };
-    await redisPipeline([
-      ["SET", keyKey(id), JSON.stringify(next)],
-      ["DEL", keyHashKey(existing.key_hash)],
-      ["SET", keyHashKey(generated.hash), id],
-    ]);
+    const rotated = Number(await redis("EVAL", `
+local raw = redis.call('GET', KEYS[1])
+if not raw then return -1 end
+local current = cjson.decode(raw)
+if current.key_hash ~= ARGV[3] or current.status == 'revoked' then return -1 end
+if redis.call('EXISTS', KEYS[3]) == 1 then return 0 end
+redis.call('SET', KEYS[1], ARGV[2])
+redis.call('DEL', KEYS[2])
+redis.call('SET', KEYS[3], ARGV[1])
+return 1
+`, 3, keyKey(id), keyHashKey(existing.key_hash), keyHashKey(generated.hash), id, JSON.stringify(next), existing.key_hash));
+    if (rotated === 0) throw new RequestError(409, "KEY_TAKEN", "API key ini sudah dipakai. Pilih key yang berbeda.");
+    if (rotated !== 1) throw new RequestError(409, "KEY_CHANGED", "Key baru saja berubah. Muat ulang lalu coba lagi.");
     return { record: next, secret: generated.secret };
   },
 

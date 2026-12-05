@@ -1,9 +1,9 @@
 import { assertSameOrigin, clientIp, errorResponse, jsonResponse, readJsonBody, RequestError } from "@/lib/accounts/guard";
-import { hashIpAddress, recordAudit, users } from "@/lib/accounts/store";
+import { apiKeys, hashIpAddress, recordAudit, users } from "@/lib/accounts/store";
 import { hashPassword, normalizeEmail, normalizeUsername, validatePassword, ValidationError } from "@/lib/accounts/password";
 import { isEnvAdminEmail, setUserCookie, userSessionsConfigured } from "@/lib/accounts/session";
 import { sessions } from "@/lib/accounts/store";
-import { publicUser } from "@/lib/accounts/types";
+import { publicUser, viewKey } from "@/lib/accounts/types";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -35,6 +35,14 @@ export async function POST(request: Request): Promise<Response> {
     const role = isEnvAdminEmail(email) ? "admin" : "free";
     const user = await users.create({ username, email, password_hash, role });
 
+    let issued: Awaited<ReturnType<typeof apiKeys.create>> | null = null;
+    try {
+      if (role === "free") issued = await apiKeys.create({ userId: user.id, type: "free", created_by: `register:${user.id}` });
+    } catch (error) {
+      await users.remove(user.id).catch(() => undefined);
+      throw error;
+    }
+
     const { id } = await sessions.create(user.id, {
       ip_hash: hashIpAddress(ip),
       user_agent: request.headers.get("user-agent"),
@@ -42,7 +50,7 @@ export async function POST(request: Request): Promise<Response> {
     await setUserCookie(id);
     await recordAudit("user.register", { user_id: user.id, username: user.username, role });
 
-    return jsonResponse({ ok: true, user: publicUser(user) }, 201);
+    return jsonResponse({ ok: true, user: publicUser(user), ...(issued ? { key: issued.secret, record: viewKey(issued.record) } : {}) }, 201);
   } catch (error) {
     if (error instanceof ValidationError) {
       return jsonResponse({ ok: false, error: error.message, field: error.field, code: "VALIDATION_ERROR" }, 400);
