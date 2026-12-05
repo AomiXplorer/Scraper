@@ -146,7 +146,12 @@ function normalizeUser(raw: unknown): UserRow | null {
     ...row,
     role: row.role === "premium" && row.billing?.managed_role && !activeEntitlement(row.billing) ? "free" : normalizeRole(row.role),
     status: (row.status === "disabled" ? "disabled" : "active") as UserStatus,
-    quota_limit: row.quota_limit === null ? null : Number.isFinite(Number(row.quota_limit)) ? Number(row.quota_limit) : DEFAULT_DAILY_QUOTA,
+    quota_limit:
+      row.quota_limit === null || (row.quota_limit as unknown) === "unlimited"
+        ? null
+        : Number.isFinite(Number(row.quota_limit))
+          ? Number(row.quota_limit)
+          : DEFAULT_DAILY_QUOTA,
   };
 }
 
@@ -271,7 +276,10 @@ export const users = {
     // overwrite an entitlement atomically granted by a simultaneous payment.
     const fields: Record<string, unknown> = { updated_at: next.updated_at };
     for (const field of Object.keys(patch) as (keyof typeof patch)[]) {
-      if (patch[field] !== undefined) fields[field] = next[field];
+      if (patch[field] === undefined) continue;
+      // JSON null does not survive a Redis cjson merge, so unlimited is stored as a
+      // sentinel string and normalised back to null when the row is read.
+      fields[field] = field === "quota_limit" && patch[field] === null ? "unlimited" : next[field];
     }
     if (patch.username) fields.username_lower = next.username_lower;
     if (patch.email) fields.email_lower = next.email_lower;

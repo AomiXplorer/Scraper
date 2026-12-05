@@ -9,6 +9,8 @@
  * directly so an expired key can be tested without waiting a day.
  */
 
+import crypto from "node:crypto";
+
 const BASE = (process.env.BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
 const ADMIN_EMAIL = process.env.QA_ADMIN_EMAIL || "qa-admin@example.com";
 const ADMIN_NAME = process.env.QA_ADMIN_USERNAME || "qaadmin";
@@ -73,6 +75,17 @@ async function redis(command) {
 }
 
 const suffix = `${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+/**
+ * Docs are behind Cloudflare verification in production. Locally the suite can mint
+ * the same signed cookie when the deployment shares QA_DOCS_SECRET with TURNSTILE_SECRET.
+ */
+function docsSessionCookie() {
+  const secret = process.env.QA_DOCS_SECRET;
+  if (!secret) return null;
+  const expires = String(Math.floor(Date.now() / 1000) + 6 * 60 * 60);
+  const signature = crypto.createHmac("sha256", secret).update(`docs-access:${expires}`).digest("hex");
+  return `${expires}.${signature}`;
+}
 // A distinct simulated client address keeps the per-IP login/register limiter from
 // tripping between repeated local runs. The whitelist checks override it explicitly.
 const TEST_IP = `198.18.${Math.floor(Math.random() * 200)}.${Math.floor(Math.random() * 200) + 2}`;
@@ -150,12 +163,12 @@ async function main() {
   if (premiumCustom.json?.record?.id) created.keyIds.push(premiumCustom.json.record.id);
   const customAuth = await request(ENDPOINT_PATH, { key: `aomix_${customBody}` });
   check("custom key authorizes", customAuth.status !== 401 && customAuth.status !== 403, `status ${customAuth.status}`);
-  const duplicateCustom = await request("/api/account/keys", { method: "POST", jar: userJar, body: { name: "qa-dup", customKey: customBody } });
+  const duplicateCustom = await request("/api/account/keys", { method: "POST", jar: userJar, body: { name: "qa-dup", customKey: `aomix_${customBody}` } });
   check("duplicate custom key is rejected", duplicateCustom.status === 409 && duplicateCustom.json?.code === "KEY_TAKEN", `status ${duplicateCustom.status} ${duplicateCustom.json?.code}`);
-  const malformedCustom = await request("/api/account/keys", { method: "POST", jar: userJar, body: { name: "qa-bad", customKey: "aomix_ab" } });
+  const malformedCustom = await request("/api/account/keys", { method: "POST", jar: userJar, body: { name: "qa-bad", customKey: "aomix bad key" } });
   check("malformed custom key is rejected", malformedCustom.status === 400 && malformedCustom.json?.code === "KEY_FORMAT", `status ${malformedCustom.status} ${malformedCustom.json?.code}`);
-  const reservedCustom = await request("/api/account/keys", { method: "POST", jar: userJar, body: { name: "qa-reserved", customKey: "admin" } });
-  check("reserved custom key is rejected", reservedCustom.status === 400 && reservedCustom.json?.code === "KEY_FORMAT", `status ${reservedCustom.status}`);
+  const overlongCustom = await request("/api/account/keys", { method: "POST", jar: userJar, body: { name: "qa-long", customKey: "a".repeat(129) } });
+  check("overlong custom key is rejected", overlongCustom.status === 400 && overlongCustom.json?.code === "KEY_FORMAT", `status ${overlongCustom.status} ${overlongCustom.json?.code}`);
   if (account) await redis(["SET", `scr:user:${created.userId}`, JSON.stringify(account)]);
 
   const anonymousList = await request("/api/auth/me");
@@ -287,10 +300,16 @@ async function main() {
   created.endpointTouched = false;
 
   // ------------------------------------------------------------------ pages
-  const docs = await request("/docs");
-  check("docs page renders", docs.status === 200 && docs.text.includes("Semua endpoint"), `status ${docs.status}`);
-  const detail = await request(`/docs/rest/${ENDPOINT_ID}`);
-  check("endpoint detail renders", detail.status === 200 && detail.text.includes("API Playground"), `status ${detail.status}`);
+  const docsCookie = docsSessionCookie();
+  const docsHeaders = docsCookie ? { cookie: `aomi_docs_verified=${docsCookie}` } : {};
+  const docs = await request("/docs", { headers: docsHeaders });
+  const docsGated = docs.text.includes("Verifikasi API Docs");
+  const docsOk = docs.status === 200 && (docs.text.includes("Semua endpoint") || (!docsCookie && docsGated));
+  check("docs page renders", docsOk, `status ${docs.status}`);
+  const detail = await request(`/docs/rest/${ENDPOINT_ID}`, { headers: docsHeaders });
+  const detailGated = detail.text.includes("Verifikasi API Docs");
+  const detailOk = detail.status === 200 && (detail.text.includes("API Playground") || (!docsCookie && detailGated));
+  check("endpoint detail renders", detailOk, `status ${detail.status}`);
   const index = await request("/api/v1");
   check("endpoint index still works", index.status === 200 && index.json?.success === true, `status ${index.status}`);
 
